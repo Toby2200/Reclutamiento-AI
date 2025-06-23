@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify, render_template, send_file
+from flask import Flask, request, jsonify, render_template, send_file, redirect
 import os
 import json
 import PyPDF2
@@ -14,13 +14,20 @@ import logging
 from werkzeug.utils import secure_filename
 import uuid
 from dotenv import load_dotenv
+from auth import AuthManager, get_company_specific_data, save_company_specific_data
+from auth_decorators import require_auth, require_admin
+
+app = Flask(__name__)
+
+auth_manager = AuthManager()
+app.config['AUTH_MANAGER'] = auth_manager 
 
 load_dotenv()
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-app = Flask(__name__)
+
 app.config['UPLOAD_FOLDER'] = 'uploads'
 app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
 
@@ -37,13 +44,10 @@ class SmartRecruitmentAI:
     
     def load_data_from_disk(self):
         try:
-            if os.path.exists('data/job_data_list.json'):
-                with open('data/job_data_list.json', 'r', encoding='utf-8') as f:
-                    self.job_data_list = json.load(f)
-            if os.path.exists('data/candidates.json'):
-                with open('data/candidates.json', 'r', encoding='utf-8') as f:
-                    self.candidates = json.load(f)
-            logger.info("Datos cargados desde disco")
+            self.job_data_list = []
+            self.candidates = []
+            # Esto solo mantiene compatibilidad con data vieja, pero el sistema actual ya usa archivos por empresa
+            logger.info("Modo multiempresa: los datos se cargan dinámicamente por empresa.")
         except Exception as e:
             logger.error(f"Error cargando datos persistidos: {e}")
 
@@ -401,8 +405,8 @@ class SmartRecruitmentAI:
                 "total_score": round(total_score, 2),
                 "details": scores,
                 "recommendation": rec,
-                "strengths": [],
-                "weaknesses": []
+                "strengths": self.identify_strengths(scores),
+                "weaknesses": self.identify_weaknesses(scores)
             }
 
         except Exception as e:
@@ -441,16 +445,32 @@ class SmartRecruitmentAI:
 
 # Instancia global
 recruitment_ai = SmartRecruitmentAI()
+auth_manager = AuthManager()
 
 @app.route('/')
 def index():
     return render_template('index.html')
 
+@app.route('/login')
+def login_page():
+    return render_template('login.html')
+
+@app.route('/admin/users')
+@require_auth
+@require_admin
+def users_page():
+    return render_template('users.html')
+
+
 import uuid
 
 @app.route('/upload_job', methods=['POST'])
+@require_auth
+@require_admin
 def upload_job():
     try:
+        company_id = request.current_user['company_id']
+
         if 'job_file' not in request.files:
             return jsonify({'error': 'No se encontró archivo'}), 400
 
@@ -464,7 +484,7 @@ def upload_job():
 
         job_text = recruitment_ai.extract_text_from_file(file_path)
         job_analysis = recruitment_ai.smart_extract_info(job_text, 'job_analysis')
-        job_analysis["texto_completo"] = job_text  # ✅ se añade el texto completo
+        job_analysis["texto_completo"] = job_text  # Guardar texto completo
 
         weights = {}
         for k in ['semantic', 'skills', 'experience', 'education', 'sector']:
@@ -482,15 +502,15 @@ def upload_job():
             "weights": weights
         }
 
-        recruitment_ai.job_data_list.append(job_entry)
-
-        with open('data/job_data_list.json', 'w', encoding='utf-8') as f:
-            json.dump(recruitment_ai.job_data_list, f, indent=2, ensure_ascii=False)
+        # Guardar en data/companies/<company_id>/job_data_list.json
+        job_list = get_company_specific_data('job_data_list', company_id)
+        job_list.append(job_entry)
+        save_company_specific_data('job_data_list', company_id, job_list)
 
         return jsonify({
             'success': True,
             'job': job_entry,
-            'total_puestos': len(recruitment_ai.job_data_list),
+            'total_puestos': len(job_list),
             'message': 'Puesto agregado exitosamente'
         })
 
@@ -499,13 +519,18 @@ def upload_job():
         return jsonify({'error': str(e)}), 500
 
 @app.route('/upload_resumes', methods=['POST'])
+@require_auth
 def upload_resumes():
     try:
+        company_id = request.current_user['company_id']
+
         files = request.files.getlist('resume_files')
         if not files:
             return jsonify({'error': 'No se recibieron archivos'}), 400
 
         candidate_entries = []
+
+        job_list = get_company_specific_data('job_data_list', company_id)
 
         for file in files:
             filename = secure_filename(file.filename)
@@ -513,31 +538,29 @@ def upload_resumes():
             file.save(path)
             text = recruitment_ai.extract_text_from_file(path)
             info = recruitment_ai.smart_extract_info(text, 'resume_analysis')
-            info["texto_completo"] = text  # ✅ se añade el texto completo
+            info["texto_completo"] = text
 
             entry = {
                 "id": str(uuid.uuid4()),
                 "nombre_archivo": filename,
                 "candidate_analysis": info
             }
-            candidate_entries.append(entry)
 
-        for c in candidate_entries:
-            c["mejores_puestos"] = []
-            for job in recruitment_ai.job_data_list:
-                resultado = recruitment_ai.smart_match_candidate(c["candidate_analysis"], job)
-                c["mejores_puestos"].append({
+            entry["mejores_puestos"] = []
+            for job in job_list:
+                resultado = recruitment_ai.smart_match_candidate(info, job)
+                entry["mejores_puestos"].append({
                     "puesto_id": job["id"],
                     "puesto_nombre": job["analisis"].get("puesto", job["nombre_archivo"]),
                     "score": resultado["total_score"],
                     "match_result": resultado
                 })
-            c["mejores_puestos"].sort(key=lambda r: r["score"], reverse=True)
+            entry["mejores_puestos"].sort(key=lambda r: r["score"], reverse=True)
 
-        recruitment_ai.candidates = candidate_entries
+            candidate_entries.append(entry)
 
-        with open('data/candidates.json', 'w', encoding='utf-8') as f:
-            json.dump(recruitment_ai.candidates, f, indent=2, ensure_ascii=False)
+        # Guardar en data/companies/<company_id>/candidates.json
+        save_company_specific_data('candidates', company_id, candidate_entries)
 
         return jsonify({
             'success': True,
@@ -548,8 +571,8 @@ def upload_resumes():
         logger.error(f"Error en upload_resumes: {e}")
         return jsonify({'error': str(e)}), 500
 
-
 @app.route('/get_results')
+@require_auth
 def get_results():
     try:
         if not recruitment_ai.candidates:
@@ -575,6 +598,7 @@ def get_results():
 # Métodos adicionales para analytics
 
 @app.route('/download_report')
+@require_auth
 def download_report():
     try:
         report_path = 'data/reporte_reclutamiento.json'
@@ -594,31 +618,46 @@ def download_report():
 
 
 @app.route('/reset')
+@require_auth
+@require_admin
 def reset():
     try:
-        recruitment_ai.job_data_list = []  # lista de puestos
+        company_id = request.current_user['company_id']
+
+        recruitment_ai.job_data_list = []
         recruitment_ai.candidates = []
-        
+
+        # Borrar archivos subidos
         for filename in os.listdir(app.config['UPLOAD_FOLDER']):
             if filename != '.gitkeep':
                 os.remove(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-        
-        return jsonify({'success': True, 'message': 'Sistema reiniciado'})
-        
+
+        # Borrar datos específicos de la empresa
+        save_company_specific_data('job_data_list', company_id, [])
+        save_company_specific_data('candidates', company_id, [])
+
+        return jsonify({'success': True, 'message': 'Sistema reiniciado para la empresa actual'})
     except Exception as e:
         logger.error(f"Error en reset: {e}")
         return jsonify({'error': str(e)}), 500
 
 @app.route('/job_results/<job_id>')
+@require_auth
 def job_results(job_id):
     try:
-        job = next((j for j in recruitment_ai.job_data_list if j["id"] == job_id), None)
+        company_id = request.current_user['company_id']
+        
+        # 🔁 Cargar puestos reales desde el archivo de la empresa
+        job_list = get_company_specific_data('job_data_list', company_id)
+        candidates = get_company_specific_data('candidates', company_id)
+
+        job = next((j for j in job_list if j["id"] == job_id), None)
         if not job:
             return jsonify({'error': 'Puesto no encontrado'}), 404
-        
+
         resultados = []
-        for c in recruitment_ai.candidates:
-            match = next((m for m in c["mejores_puestos"] if m["puesto_id"] == job_id), None)
+        for c in candidates:
+            match = next((m for m in c.get("mejores_puestos", []) if m["puesto_id"] == job_id), None)
             if match:
                 resultados.append({
                     'nombre': c["candidate_analysis"]["nombre"],
@@ -626,7 +665,7 @@ def job_results(job_id):
                     'score': match["score"],
                     'recomendacion': match["match_result"]["recommendation"]
                 })
-        
+
         resultados = sorted(resultados, key=lambda r: r["score"], reverse=True)
 
         return jsonify({
@@ -638,6 +677,82 @@ def job_results(job_id):
         logger.error(f"Error en job_results: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/register_company', methods=['POST'])
+def register_company():
+    data = request.get_json()
+    success, result = auth_manager.register_company(data)
+    if success:
+        return jsonify({'success': True, 'data': result})
+    return jsonify({'success': False, 'error': result}), 400
+
+@app.route('/api/login', methods=['POST'])
+def api_login():
+    data = request.get_json()
+    email = data.get('email')
+    password = data.get('password')
+
+    if not email or not password:
+        return jsonify({'success': False, 'error': 'Email y contraseña requeridos'}), 400
+
+    success, result = auth_manager.login_user(email, password)
+    if success:
+        return jsonify({'success': True, 'data': result})
+    else:
+        return jsonify({'success': False, 'error': result}), 401
+
+@app.route('/api/logout', methods=['POST'])
+@require_auth
+def api_logout():
+    token = request.headers.get('Authorization').split()[1]
+    success, msg = auth_manager.logout_user(token)
+    return jsonify({'success': success, 'message': msg})
+
+@app.route('/api/add_user', methods=['POST'])
+@require_auth
+@require_admin
+def api_add_user():
+    data = request.get_json()
+    token = request.headers.get('Authorization').split()[1]
+    success, result = auth_manager.add_user_to_company(token, data)
+    if success:
+        return jsonify({'success': True, 'data': result})
+    else:
+        return jsonify({'success': False, 'error': result})
+    
+@app.route('/api/company_users')
+@require_auth
+@require_admin
+def api_company_users():
+    company_id = request.current_user['company_id']
+    users = auth_manager.get_company_users(company_id)
+    return jsonify({'success': True, 'users': users})
+
+@app.route('/admin/users')
+@require_auth
+@require_admin
+def admin_users_page():
+    return render_template('users.html')
+
+@app.route('/api/validate_token')
+def validate_token():
+    token = request.headers.get('Authorization', '').replace('Bearer ', '')
+    if not token or not auth_manager.is_token_valid(token):
+        return jsonify({'valid': False}), 401
+    return jsonify({'valid': True})
+
+@app.route('/api/init')
+@require_auth
+def api_init():
+    try:
+        company_id = request.current_user['company_id']
+        jobs = get_company_specific_data('job_data_list', company_id)
+        candidates = get_company_specific_data('candidates', company_id)
+        return jsonify({
+            'puestos': jobs,
+            'candidatos': candidates
+        })
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
 
 if __name__ == '__main__':
     app.run(debug=True, host='0.0.0.0', port=5000)

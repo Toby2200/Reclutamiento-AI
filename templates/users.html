@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrar Usuarios</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <script>
+  const token = localStorage.getItem("authToken");
+  if (!token) {
+    window.location.href = "/login";
+  }
+</script>
+
+  <div style="max-width: 800px; margin: 40px auto; padding: 20px; border: 1px solid #ccc; border-radius: 10px;">
+    <h2 style="text-align: center;">👥 Administración de Usuarios</h2>
+    <button onclick="goBackToIndex()">⬅ Volver al Panel Principal</button>
+
+    <form id="add-user-form" style="margin-bottom: 30px;">
+      <h3>➕ Crear Nuevo Usuario</h3>
+      <label>Nombre:<br><input type="text" name="name" required style="width:100%"></label><br><br>
+      <label>Email:<br><input type="email" name="email" required style="width:100%"></label><br><br>
+      <label>Contraseña:<br><input type="password" name="password" required style="width:100%"></label><br><br>
+      <label>Rol:<br>
+        <select name="role" required style="width:100%">
+          <option value="user">Usuario</option>
+          <option value="admin">Administrador</option>
+        </select>
+      </label><br><br>
+      <button type="submit" style="width: 100%;">✅ Crear Usuario</button>
+    </form>
+
+    <div id="status"></div>
+
+    <h3>📋 Lista de Usuarios Existentes</h3>
+    <div id="users-list"></div>
+  </div>
+
+  <script>
+    function getAuthHeaders() {
+      const token = localStorage.getItem("authToken");
+      return token ? { 'Authorization': 'Bearer ' + token } : {};
+    }
+
+    async function fetchWithAuth(url, options = {}) {
+      options.headers = Object.assign({}, getAuthHeaders(), options.headers || {});
+      return fetch(url, options);
+    }
+
+    async function loadUsers() {
+      const res = await fetchWithAuth("/api/company_users");
+      const data = await res.json();
+      const list = document.getElementById("users-list");
+      if (data.success) {
+        list.innerHTML = data.users.map(u => `<p>👤 <strong>${u.name}</strong> – ${u.email} – <em>${u.role}</em></p>`).join("");
+      } else {
+        list.innerHTML = `<p style='color:red;'>Error cargando usuarios: ${data.error}</p>`;
+      }
+    }
+
+    document.getElementById("add-user-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const form = e.target;
+      const data = {
+        name: form.name.value,
+        email: form.email.value,
+        password: form.password.value,
+        role: form.role.value
+      };
+      const res = await fetchWithAuth("/api/add_user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+        body: JSON.stringify(data)
+      });
+      const result = await res.json();
+      const status = document.getElementById("status");
+      if (result.success) {
+        status.innerHTML = `<p style='color:green;'>✅ Usuario creado correctamente</p>`;
+        form.reset();
+        loadUsers();
+      } else {
+        status.innerHTML = `<p style='color:red;'>❌ ${result.error}</p>`;
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", loadUsers);
+  </script>
+  <script>
+  function goBackToIndex() {
+    window.location.href = "/";
+  }
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 
 class AuthManager:
     def __init__(self):
-        self.secret_key = os.getenv('JWT_SECRET_KEY', secrets.token_hex(32))
+        self.secret_key = os.getenv('JWT_SECRET_KEY', 'clave_por_defecto_si_no_hay_env')
         self.users_file = 'data/users.json'
         self.companies_file = 'data/companies.json'
         self.sessions_file = 'data/active_sessions.json'
@@ -273,6 +273,26 @@ class AuthManager:
         
         return False, "Sesión no encontrada"
     
+    def is_token_valid(self, token):
+        """Verifica si el token JWT es válido y activo"""
+        try:
+            # Decodificar token
+            payload = jwt.decode(token, self.secret_key, algorithms=["HS256"])
+            
+            # Verificar si existe en sesiones activas
+            sessions = self.load_sessions()
+            for session_data in sessions.values():
+                if session_data.get("token") == token:
+                    # Verificar expiración
+                    expires_at = session_data.get("expires_at")
+                    if not expires_at:
+                        return False
+                    expires = datetime.fromisoformat(expires_at)
+                    return datetime.utcnow() < expires
+            return False  # Token no está en sesiones activas
+        except Exception:
+            return False
+    
     def add_user_to_company(self, admin_token, user_data):
         """Agregar usuario a empresa (solo admin)"""
         # Verificar que quien agrega es admin
@@ -363,47 +383,6 @@ class AuthManager:
             self.save_sessions(sessions)
         
         return len(expired_sessions)
-
-# Decorador para rutas protegidas
-def require_auth(f):
-    """Decorador para requerir autenticación"""
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        auth_header = request.headers.get('Authorization')
-        if not auth_header:
-            return jsonify({'error': 'Token de autorización requerido'}), 401
-        
-        try:
-            token = auth_header.split(' ')[1]  # Bearer <token>
-        except IndexError:
-            return jsonify({'error': 'Formato de token inválido'}), 401
-        
-        auth_manager = AuthManager()
-        is_valid, result = auth_manager.verify_token(token)
-        
-        if not is_valid:
-            return jsonify({'error': result}), 401
-        
-        # Agregar información del usuario a la request
-        request.current_user = result
-        return f(*args, **kwargs)
-    
-    return decorated_function
-
-# Decorador para rutas que requieren rol de admin
-def require_admin(f):
-    """Decorador para requerir rol de administrador"""
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if not hasattr(request, 'current_user'):
-            return jsonify({'error': 'Usuario no autenticado'}), 401
-        
-        if request.current_user.get('role') != 'admin':
-            return jsonify({'error': 'Acceso denegado: se requiere rol de administrador'}), 403
-        
-        return f(*args, **kwargs)
-    
-    return decorated_function
 
 # Función helper para obtener datos específicos de la empresa
 def get_company_specific_data(data_type, company_id):

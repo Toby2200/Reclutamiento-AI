@@ -8,332 +8,406 @@
 </head>
 <body>
 
-  <!-- 🔐 Protección con contraseña básica -->
-  <script>
-    const password = prompt("🔐 Esta página es privada. Ingresá la contraseña:");
-    const CLAVE_CORRECTA = "a";
-    if (password !== CLAVE_CORRECTA) {
-      document.body.innerHTML = `
-        <div style="text-align: center; padding: 100px;">
-          <h2>🚫 Acceso denegado</h2>
-          <p>Contraseña incorrecta.</p>
-        </div>
-      `;
+<script>
+  async function validateAuth() {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+      window.location.href = "/login";
+      return;
     }
-  </script>
 
-  <div id="app">
-    <header>
-      <h1>🎯 Reclutador Inteligente con IA</h1>
-      <p>Analiza candidatos y encuentra el mejor puesto para cada uno</p>
-    </header>
-
-    <main>
-      <!-- Subir puestos -->
-      <section>
-        <h2>📁 Subir Puestos de Trabajo</h2>
-        <form id="job-form" enctype="multipart/form-data">
-          <label for="job_file">Selecciona archivos (PDF, DOCX, TXT):</label>
-          <div class="file-input-wrapper" id="job-file-wrapper">
-            <input type="file" id="job_file" name="job_file" accept=".pdf,.docx,.txt" multiple required>
-            <label for="job_file" class="file-input-label">
-              <div class="file-icon">📁</div>
-              <div>
-                <strong>Selecciona archivos de puestos</strong>
-                <div class="file-text">PDF, DOCX, TXT - Múltiples archivos permitidos</div>
-              </div>
-            </label>
-          </div>
-
-          <!-- ⚖️ Pesos personalizados -->
-          <fieldset style="margin-top: 20px; border: 1px solid #ccc; padding: 10px; border-radius: 8px;">
-            <legend>⚖️ Pesos personalizados para análisis (opcional)</legend>
-            <small style="display: block; margin-bottom: 10px;">Los valores deben sumar 1.0 en total (o se ajustarán automáticamente).</small>
-
-            <label>🔍 Similitud semántica:
-              <input type="number" name="semantic" min="0" max="1" step="0.01" value="0.25" style="margin-left: 10px;">
-            </label><br>
-            <label>💡 Habilidades técnicas:
-              <input type="number" name="skills" min="0" max="1" step="0.01" value="0.30" style="margin-left: 10px;">
-            </label><br>
-            <label>📈 Experiencia:
-              <input type="number" name="experience" min="0" max="1" step="0.01" value="0.25" style="margin-left: 10px;">
-            </label><br>
-            <label>🎓 Educación:
-              <input type="number" name="education" min="0" max="1" step="0.01" value="0.10" style="margin-left: 10px;">
-            </label><br>
-            <label>🏢 Sector:
-              <input type="number" name="sector" min="0" max="1" step="0.01" value="0.10" style="margin-left: 10px;">
-            </label>
-          </fieldset>
-
-          <button type="submit" style="margin-top: 15px;">📤 Subir Puestos</button>
-        </form>
-
-        <div id="job-status" style="margin-top: 10px;"></div>
-        <div id="job-panel" style="margin-top: 20px;"></div>
-        <div id="job-detail" style="display: none; margin-top: 20px;"></div>
-      </section>
-
-
-      <!-- Subir CVs -->
-      <section id="resume-section" style="display: none;">
-        <h2>👤 Subir CVs de Candidatos</h2>
-        <form id="resume-form" enctype="multipart/form-data">
-          <label for="resume_files">Seleccionar CVs:</label>
-          <div class="file-input-wrapper" id="resume-file-wrapper">
-            <input type="file" id="resume_files" name="resume_files" accept=".pdf,.docx,.txt" multiple required>
-            <label for="resume_files" class="file-input-label">
-              <div class="file-icon">👥</div>
-              <div>
-                <strong>Selecciona CVs de candidatos</strong>
-                <div class="file-text">PDF, DOCX, TXT - Múltiples archivos permitidos</div>
-              </div>
-            </label>
-          </div>
-          <button type="submit">🔍 Analizar Candidatos</button>
-        </form>
-        <div id="resume-status"></div>
-      </section>
-
-      <!-- Resultados -->
-      <section id="results-section" style="display: none;">
-        <h2>📊 Resultados por Candidato</h2>
-        <div id="candidates-results"></div>
-        <div>
-          <button onclick="downloadReport()">📥 Descargar Reporte</button>
-          <button onclick="resetSystem()">🔄 Reiniciar</button>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <script>
-    let puestos = [];
-    let candidatos = [];
-
-    // Actualizar visual del input cuando se seleccionan archivos
-    function updateFileInputVisual(inputId, wrapperId) {
-      const input = document.getElementById(inputId);
-      const wrapper = document.getElementById(wrapperId);
-      
-      input.addEventListener('change', function() {
-        if (this.files.length > 0) {
-          wrapper.classList.add('has-files');
-          const label = wrapper.querySelector('.file-input-label div:last-child');
-          label.innerHTML = `<strong>${this.files.length} archivo(s) seleccionado(s)</strong><div class="file-text">Listo para subir</div>`;
-        } else {
-          wrapper.classList.remove('has-files');
-        }
+    try {
+      const res = await fetch("/api/validate_token", {
+        headers: { Authorization: "Bearer " + token }
       });
-    }
 
-    // Inicializar visuales de inputs
-    updateFileInputVisual('job_file', 'job-file-wrapper');
-    updateFileInputVisual('resume_files', 'resume-file-wrapper');
-
-    document.getElementById('job-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const files = document.getElementById('job_file').files;
-      const status = document.getElementById('job-status');
-      const form = document.getElementById('job-form');
-      status.innerText = '⏳ Subiendo puestos...';
-
-      for (let file of files) {
-        const formData = new FormData();
-        formData.append('job_file', file);
-
-        // Agregar pesos personalizados
-        const campos = ['semantic', 'skills', 'experience', 'education', 'sector'];
-        campos.forEach(k => {
-          const val = parseFloat(form.elements[k].value);
-          if (!isNaN(val)) {
-            formData.append(`weights[${k}]`, val);
-          }
-        });
-
-        const res = await fetch('/upload_job', { method: 'POST', body: formData });
-        const data = await res.json();
-
-        if (data.success) {
-          puestos.push(data.job);
-        } else {
-          alert('Error subiendo un puesto: ' + (data.error || 'Desconocido'));
-        }
-      }
-
-      status.innerText = `✅ ${puestos.length} puestos agregados`;
-      document.getElementById('resume-section').style.display = 'block';
-      renderJobList();
-    });
-
-
-    function renderJobList() {
-      const panel = document.getElementById('job-panel');
-      panel.innerHTML = '<h3>📌 Lista de Puestos</h3>';
-      puestos.forEach((p, index) => {
-        const btn = document.createElement('button');
-        btn.textContent = `${p.analisis.puesto || p.nombre_archivo}`;
-        btn.style.display = 'block';
-        btn.style.marginBottom = '10px';
-        btn.onclick = () => showJobDetail(index);
-        panel.appendChild(btn);
-      });
-    }
-
-    async function showJobDetail(index) {
-      const job = puestos[index];
-      document.getElementById('job-panel').style.display = 'none';
-      const detail = document.getElementById('job-detail');
-      detail.innerHTML = `<h3>📄 Cargando detalles del puesto...</h3>`;
-      detail.style.display = 'block';
-
-      const res = await fetch(`/job_results/${job.id}`);
-      const data = await res.json();
-
-      if (data.error) {
-        detail.innerHTML = `<p>Error cargando resultados: ${data.error}</p>`;
+      if (!res.ok) {
+        localStorage.removeItem("authToken");
+        window.location.href = "/login";
         return;
       }
-
-      detail.innerHTML = `
-        <h3>📄 Detalles del Puesto</h3>
-        <p><strong>Puesto:</strong> ${data.job.analisis.puesto}</p>
-        <p><strong>Resumen:</strong> ${data.job.analisis.resumen}</p>
-        <p><strong>Sector:</strong> ${data.job.analisis.sector}</p>
-        <p><strong>Nivel:</strong> ${data.job.analisis.nivel_puesto}</p>
-        <p><strong>Experiencia requerida:</strong> ${data.job.analisis.años_experiencia} años</p>
-        <p><strong>Educación requerida:</strong> ${data.job.analisis.educacion_requerida}</p>
-        <p><strong>Habilidades:</strong> ${data.job.analisis.habilidades.join(', ')}</p>
-
-        <h4>🧑‍💼 Candidatos más compatibles:</h4>
-        <ul>
-          ${data.resultados.map(c => `
-            <li>
-              <strong>${c.nombre}</strong> 
-              (<span style="color:${c.score >= 85 ? 'green' : c.score >= 65 ? 'orange' : 'red'}">
-                ${c.score.toFixed(1)}%</span>) - ${c.recomendacion}
-            </li>
-          `).join('')}
-        </ul>
-
-        <button onclick="volverAListaPuestos()">⬅ Volver a la lista</button>
-      `;
+    } catch (error) {
+      console.error("Error validating token:", error);
+      localStorage.removeItem("authToken");
+      window.location.href = "/login";
+      return;
     }
+  }
 
-    function volverAListaPuestos() {
-      document.getElementById('job-panel').style.display = 'block';
-      document.getElementById('job-detail').style.display = 'none';
-    }
+  function logout() {
+    localStorage.removeItem("authToken");
+    window.location.href = "/login";
+  }
 
-    document.getElementById('resume-form').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      const files = document.getElementById('resume_files').files;
-      const status = document.getElementById('resume-status');
-      status.innerText = `⏳ Analizando ${files.length} CVs...`;
-
-      const formData = new FormData();
-      for (let file of files) {
-        formData.append('resume_files', file);
-      }
-
-      const res = await fetch('/upload_resumes', { method: 'POST', body: formData });
-      const data = await res.json();
-
-      if (data.success) {
-        candidatos = data.candidates;
-        mostrarResultados(candidatos);
-        status.innerText = `✅ ${candidatos.length} candidatos analizados`;
-      } else {
-        status.innerText = '❌ Error: ' + (data.error || 'desconocido');
-      }
+  function fetchWithAuth(url, options = {}) {
+    const token = localStorage.getItem("authToken");
+    options.headers = Object.assign({}, options.headers || {}, {
+      Authorization: "Bearer " + token
     });
+    return fetch(url, options);
+  }
 
-    function mostrarResultados(candidatos) {
-      const container = document.getElementById('candidates-results');
-      container.innerHTML = '';
+  async function cargarPuestosExistentes() {
+  try {
+    const res = await fetchWithAuth('/api/init');
+    const data = await res.json();
 
-      candidatos.forEach(c => {
-        const info = c.candidate_analysis || {};
-        const exp = info.experiencia || [];
+    if (data.puestos && Array.isArray(data.puestos)) {
+      puestos = data.puestos;           // 🔁 Actualiza la lista global
+      renderJobList();                  // ✅ Muestra botones de puestos
+      if (puestos.length > 0) {
+        document.getElementById('resume-section').style.display = 'block';
+      }
+    }
 
-        let html = `
-          <div style="border: 1px solid #ccc; border-left: 4px solid #2980b9; padding: 15px; margin-bottom: 20px;">
-            <h3>👤 ${info.nombre || 'Candidato'}</h3>
-        `;
-
-        if (info.email) html += `<p><strong>📧 Email:</strong> ${info.email}</p>`;
-        if (info.telefono) html += `<p><strong>📞 Teléfono:</strong> ${info.telefono}</p>`;
-        if (info.nivel_educativo) html += `<p><strong>🎓 Nivel educativo:</strong> ${info.nivel_educativo}</p>`;
-        if (info.años_experiencia) html += `<p><strong>💼 Experiencia total:</strong> ${info.años_experiencia} años</p>`;
-        if (info.habilidades_tecnicas && info.habilidades_tecnicas.length > 0)
-          html += `<p><strong>💡 Habilidades técnicas:</strong> ${info.habilidades_tecnicas.join(', ')}</p>`;
-        if (info.sectores_experiencia && info.sectores_experiencia.length > 0)
-          html += `<p><strong>🌍 Sectores de experiencia:</strong> ${info.sectores_experiencia.join(', ')}</p>`;
-        if (info.certificaciones && info.certificaciones.length > 0)
-          html += `<p><strong>📝 Certificaciones:</strong> ${info.certificaciones.join(', ')}</p>`;
-        if (info.idiomas && info.idiomas.length > 0)
-          html += `<p><strong>🌐 Idiomas:</strong> ${info.idiomas.join(', ')}</p>`;
-        if (info.resumen_profesional)
-          html += `<p><strong>🧠 Resumen profesional:</strong> ${info.resumen_profesional}</p>`;
-
-        if (exp.length > 0) {
-          html += `<details style="margin-top: 10px;">
-              <summary>📋 Experiencia laboral detallada</summary>
-              <ul>`;
-          exp.forEach(e => {
-            html += `<li>`;
-            if (e.empresa) html += `<strong>${e.empresa}</strong>`;
-            if (e.puesto) html += ` – ${e.puesto}`;
-            if (e.periodo) html += `<br><em>${e.periodo}</em>`;
-            if (e.descripcion) html += `<br>${e.descripcion}`;
-            html += `</li>`;
-          });
-          html += `</ul></details>`;
-        }
-
-        // Puestos recomendados
-        if (c.mejores_puestos && c.mejores_puestos.length > 0) {
-          html += `<p><strong>🎯 Mejores puestos recomendados:</strong></p><ul>`;
-          c.mejores_puestos.forEach(p => {
-            html += `<li><strong>${p.puesto_nombre}</strong> — ${p.score.toFixed(1)}%</li>`;
-          });
-          html += `</ul>`;
-        }
-
-        html += `</div>`;
-        container.innerHTML += html;
-      });
-
+    if (data.candidatos && Array.isArray(data.candidatos) && data.candidatos.length > 0) {
+      candidatos = data.candidatos;     // 🔁 Actualiza la lista global
+      mostrarResultados(candidatos);   // ✅ Muestra resultados
       document.getElementById('results-section').style.display = 'block';
     }
+  } catch (error) {
+    console.error('Error al cargar puestos existentes:', error);
+  }
+}
 
-    async function downloadReport() {
-      const res = await fetch('/download_report');
-      if (res.ok) {
-        const blob = await res.blob();
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'reporte_reclutamiento.json';
-        a.click();
-        URL.revokeObjectURL(url);
-      } else {
-        alert('Error al descargar el reporte');
-      }
+
+  // Ejecutar validación inmediatamente al cargar la página
+  document.addEventListener('DOMContentLoaded', function() {
+    validateAuth();
+    cargarPuestosExistentes();  // 👈 Agrega esta línea aquí
+  });
+
+
+  // También ejecutar si el DOM ya está cargado
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    validateAuth();
+    cargarPuestosExistentes();
+  });
+} else {
+  validateAuth();
+  cargarPuestosExistentes();
+}
+</script>
+
+<div id="app">
+  <header>
+    <h1>🎯 Reclutador Inteligente con IA</h1>
+    <p>Analiza candidatos y encuentra el mejor puesto para cada uno</p>
+    <button onclick="goToUsers()">👥 Administrar Usuarios</button>
+    <button onclick="logout()">🚪 Cerrar Sesión</button>
+    <button onclick="cargarPuestosExistentes()">🔄 Recargar Puestos</button>
+  </header>
+
+  <main>
+    <!-- Subir puestos -->
+    <section>
+      <h2>📁 Subir Puestos de Trabajo</h2>
+      <form id="job-form" enctype="multipart/form-data">
+        <label for="job_file">Selecciona archivos (PDF, DOCX, TXT):</label>
+        <div class="file-input-wrapper" id="job-file-wrapper">
+          <input type="file" id="job_file" name="job_file" accept=".pdf,.docx,.txt" multiple required>
+          <label for="job_file" class="file-input-label">
+            <div class="file-icon">📁</div>
+            <div>
+              <strong>Selecciona archivos de puestos</strong>
+              <div class="file-text">PDF, DOCX, TXT - Múltiples archivos permitidos</div>
+            </div>
+          </label>
+        </div>
+
+        <fieldset style="margin-top: 20px; border: 1px solid #ccc; padding: 10px; border-radius: 8px;">
+          <legend>⚖️ Pesos personalizados para análisis (opcional)</legend>
+          <small style="display: block; margin-bottom: 10px;">Los valores deben sumar 1.0 en total (o se ajustarán automáticamente).</small>
+          <label>🔍 Similitud semántica:
+            <input type="number" name="semantic" min="0" max="1" step="0.01" value="0.25" style="margin-left: 10px;">
+          </label><br>
+          <label>💡 Habilidades técnicas:
+            <input type="number" name="skills" min="0" max="1" step="0.01" value="0.30" style="margin-left: 10px;">
+          </label><br>
+          <label>📈 Experiencia:
+            <input type="number" name="experience" min="0" max="1" step="0.01" value="0.25" style="margin-left: 10px;">
+          </label><br>
+          <label>🎓 Educación:
+            <input type="number" name="education" min="0" max="1" step="0.01" value="0.10" style="margin-left: 10px;">
+          </label><br>
+          <label>🏢 Sector:
+            <input type="number" name="sector" min="0" max="1" step="0.01" value="0.10" style="margin-left: 10px;">
+          </label>
+        </fieldset>
+
+        <button type="submit" style="margin-top: 15px;">📤 Subir Puestos</button>
+      </form>
+
+      <div id="job-status" style="margin-top: 10px;"></div>
+      <div id="job-panel" style="margin-top: 20px;"></div>
+      <div id="job-detail" style="display: none; margin-top: 20px;"></div>
+    </section>
+
+    <!-- Subir CVs -->
+    <section id="resume-section" style="display: none;">
+      <h2>👤 Subir CVs de Candidatos</h2>
+      <form id="resume-form" enctype="multipart/form-data">
+        <label for="resume_files">Seleccionar CVs:</label>
+        <div class="file-input-wrapper" id="resume-file-wrapper">
+          <input type="file" id="resume_files" name="resume_files" accept=".pdf,.docx,.txt" multiple required>
+          <label for="resume_files" class="file-input-label">
+            <div class="file-icon">👥</div>
+            <div>
+              <strong>Selecciona CVs de candidatos</strong>
+              <div class="file-text">PDF, DOCX, TXT - Múltiples archivos permitidos</div>
+            </div>
+          </label>
+        </div>
+        <button type="submit">🔍 Analizar Candidatos</button>
+      </form>
+      <div id="resume-status"></div>
+    </section>
+
+    <!-- Resultados -->
+    <section id="results-section" style="display: none;">
+      <h2>📊 Resultados por Candidato</h2>
+      <div id="candidates-results"></div>
+      <div>
+        <button onclick="downloadReport()">📥 Descargar Reporte</button>
+        <button onclick="resetSystem()">🔄 Reiniciar</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+let puestos = [];
+let candidatos = [];
+
+async function goToUsers() {
+  const token = localStorage.getItem("authToken");
+  const res = await fetch("/admin/users", {
+    headers: { Authorization: "Bearer " + token }
+  });
+
+  if (res.ok) {
+    const html = await res.text();
+    document.open();
+    document.write(html);
+    document.close();
+  } else {
+    alert("❌ No autorizado para acceder a usuarios.");
+    localStorage.removeItem("authToken");
+    window.location.href = "/login";
+  }
+}
+
+function updateFileInputVisual(inputId, wrapperId) {
+  const input = document.getElementById(inputId);
+  const wrapper = document.getElementById(wrapperId);
+  input.addEventListener('change', function() {
+    if (this.files.length > 0) {
+      wrapper.classList.add('has-files');
+      const label = wrapper.querySelector('.file-input-label div:last-child');
+      label.innerHTML = `<strong>${this.files.length} archivo(s) seleccionado(s)</strong><div class="file-text">Listo para subir</div>`;
+    } else {
+      wrapper.classList.remove('has-files');
+    }
+  });
+}
+
+updateFileInputVisual('job_file', 'job-file-wrapper');
+updateFileInputVisual('resume_files', 'resume-file-wrapper');
+
+document.getElementById('job-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const files = document.getElementById('job_file').files;
+  const status = document.getElementById('job-status');
+  const form = document.getElementById('job-form');
+  status.innerText = '⏳ Subiendo puestos...';
+
+  for (let file of files) {
+    const formData = new FormData();
+    formData.append('job_file', file);
+
+    ['semantic', 'skills', 'experience', 'education', 'sector'].forEach(k => {
+      const val = parseFloat(form.elements[k].value);
+      if (!isNaN(val)) formData.append(`weights[${k}]`, val);
+    });
+
+    const res = await fetchWithAuth('/upload_job', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    if (data.success) {
+      puestos.push(data.job);
+    } else {
+      alert('Error subiendo un puesto: ' + (data.error || 'Desconocido'));
+    }
+  }
+
+  status.innerText = `✅ ${puestos.length} puestos agregados`;
+  document.getElementById('resume-section').style.display = 'block';
+  renderJobList();
+});
+
+function renderJobList() {
+  const panel = document.getElementById('job-panel');
+  panel.innerHTML = '<h3>📌 Lista de Puestos</h3>';
+  puestos.forEach((p, index) => {
+    const btn = document.createElement('button');
+    btn.textContent = `${p.analisis.puesto || p.nombre_archivo}`;
+    btn.style.display = 'block';
+    btn.style.marginBottom = '10px';
+    btn.onclick = () => showJobDetail(index);
+    panel.appendChild(btn);
+  });
+}
+
+async function showJobDetail(index) {
+  const job = puestos[index];
+  document.getElementById('job-panel').style.display = 'none';
+  const detail = document.getElementById('job-detail');
+  detail.innerHTML = `<h3>📄 Cargando detalles del puesto...</h3>`;
+  detail.style.display = 'block';
+
+  const res = await fetchWithAuth(`/job_results/${job.id}`);
+  const data = await res.json();
+
+  if (data.error) {
+    detail.innerHTML = `<p>Error cargando resultados: ${data.error}</p>`;
+    return;
+  }
+
+  detail.innerHTML = `
+    <h3>📄 Detalles del Puesto</h3>
+    <p><strong>Puesto:</strong> ${data.job.analisis.puesto}</p>
+    <p><strong>Resumen:</strong> ${data.job.analisis.resumen}</p>
+    <p><strong>Sector:</strong> ${data.job.analisis.sector}</p>
+    <p><strong>Nivel:</strong> ${data.job.analisis.nivel_puesto}</p>
+    <p><strong>Experiencia requerida:</strong> ${data.job.analisis.años_experiencia} años</p>
+    <p><strong>Educación requerida:</strong> ${data.job.analisis.educacion_requerida}</p>
+    <p><strong>Habilidades:</strong> ${data.job.analisis.habilidades.join(', ')}</p>
+    <h4>🧑‍💼 Candidatos más compatibles:</h4>
+    <ul>
+      ${data.resultados.map(c => `
+        <li>
+          <strong>${c.nombre}</strong> 
+          (<span style="color:${c.score >= 85 ? 'green' : c.score >= 65 ? 'orange' : 'red'}">
+            ${c.score.toFixed(1)}%</span>) - ${c.recomendacion}
+        </li>`).join('')}
+    </ul>
+    <button onclick="volverAListaPuestos()">⬅ Volver a la lista</button>
+  `;
+}
+
+function volverAListaPuestos() {
+  document.getElementById('job-panel').style.display = 'block';
+  document.getElementById('job-detail').style.display = 'none';
+}
+
+document.getElementById('resume-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const files = document.getElementById('resume_files').files;
+  const status = document.getElementById('resume-status');
+  status.innerText = `⏳ Analizando ${files.length} CVs...`;
+
+  const formData = new FormData();
+  for (let file of files) formData.append('resume_files', file);
+
+  const res = await fetchWithAuth('/upload_resumes', { method: 'POST', body: formData });
+  const data = await res.json();
+
+  if (data.success) {
+    candidatos = data.candidates;
+    mostrarResultados(candidatos);
+    status.innerText = `✅ ${candidatos.length} candidatos analizados`;
+  } else {
+    status.innerText = '❌ Error: ' + (data.error || 'desconocido');
+  }
+});
+
+function mostrarResultados(candidatos) {
+  const container = document.getElementById('candidates-results');
+  container.innerHTML = '';
+
+  candidatos.forEach(c => {
+    const info = c.candidate_analysis || {};
+    const exp = info.experiencia || [];
+
+    let html = `
+      <div style="border: 1px solid #ccc; border-left: 4px solid #2980b9; padding: 15px; margin-bottom: 20px;">
+        <h3>👤 ${info.nombre || 'Candidato'}</h3>
+    `;
+
+    if (info.email) html += `<p><strong>📧 Email:</strong> ${info.email}</p>`;
+    if (info.telefono) html += `<p><strong>📞 Teléfono:</strong> ${info.telefono}</p>`;
+    if (info.nivel_educativo) html += `<p><strong>🎓 Nivel educativo:</strong> ${info.nivel_educativo}</p>`;
+    if (info.años_experiencia) html += `<p><strong>💼 Experiencia total:</strong> ${info.años_experiencia} años</p>`;
+    if (info.habilidades_tecnicas && info.habilidades_tecnicas.length > 0)
+      html += `<p><strong>💡 Habilidades técnicas:</strong> ${info.habilidades_tecnicas.join(', ')}</p>`;
+    if (info.sectores_experiencia && info.sectores_experiencia.length > 0)
+      html += `<p><strong>🌍 Sectores de experiencia:</strong> ${info.sectores_experiencia.join(', ')}</p>`;
+    if (info.certificaciones && info.certificaciones.length > 0)
+      html += `<p><strong>📝 Certificaciones:</strong> ${info.certificaciones.join(', ')}</p>`;
+    if (info.idiomas && info.idiomas.length > 0)
+      html += `<p><strong>🌐 Idiomas:</strong> ${info.idiomas.join(', ')}</p>`;
+    if (info.resumen_profesional)
+      html += `<p><strong>🧠 Resumen profesional:</strong> ${info.resumen_profesional}</p>`;
+
+    if (exp.length > 0) {
+      html += `<details style="margin-top: 10px;">
+          <summary>📋 Experiencia laboral detallada</summary>
+          <ul>`;
+      exp.forEach(e => {
+        html += `<li>`;
+        if (e.empresa) html += `<strong>${e.empresa}</strong>`;
+        if (e.puesto) html += ` – ${e.puesto}`;
+        if (e.periodo) html += `<br><em>${e.periodo}</em>`;
+        if (e.descripcion) html += `<br>${e.descripcion}`;
+        html += `</li>`;
+      });
+      html += `</ul></details>`;
     }
 
-    async function resetSystem() {
-      if (confirm('¿Seguro que deseas reiniciar el sistema?')) {
-        const res = await fetch('/reset');
-        const data = await res.json();
-        if (data.success) {
-          location.reload();
-        } else {
-          alert('Error al reiniciar');
-        }
-      }
+    // Puestos recomendados
+    if (c.mejores_puestos && c.mejores_puestos.length > 0) {
+      html += `<p><strong>🎯 Mejores puestos recomendados:</strong></p><ul>`;
+      c.mejores_puestos.forEach(p => {
+        html += `<li><strong>${p.puesto_nombre}</strong> — ${p.score.toFixed(1)}%</li>`;
+      });
+      html += `</ul>`;
     }
-  </script>
+
+    html += `</div>`;
+    container.innerHTML += html;
+  });
+
+  document.getElementById('results-section').style.display = 'block';
+}
+
+async function downloadReport() {
+  const res = await fetchWithAuth('/download_report');
+  if (res.ok) {
+    const blob = await res.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'reporte_reclutamiento.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  } else {
+    alert('Error al descargar el reporte');
+  }
+}
+
+async function resetSystem() {
+  if (confirm('¿Seguro que deseas reiniciar el sistema?')) {
+    const res = await fetchWithAuth('/reset');
+    const data = await res.json();
+    if (data.success) {
+      location.reload();
+    } else {
+      alert('Error al reiniciar');
+    }
+  }
+}
+</script>
+
 </body>
 </html>
