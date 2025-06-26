@@ -14,7 +14,8 @@ import logging
 from werkzeug.utils import secure_filename
 import uuid
 from dotenv import load_dotenv
-from auth import AuthManager, get_company_specific_data, save_company_specific_data
+from auth import AuthManager
+from mongo import get_company_data, save_company_data
 from auth_decorators import require_auth, require_admin
 
 app = Flask(__name__)
@@ -503,9 +504,11 @@ def upload_job():
         }
 
         # Guardar en data/companies/<company_id>/job_data_list.json
-        job_list = get_company_specific_data('job_data_list', company_id)
+        job_list = get_company_data(company_id, 'job_data_list')
         job_list.append(job_entry)
-        save_company_specific_data('job_data_list', company_id, job_list)
+        save_company_data(company_id, 'job_data_list', job_list)
+
+        job_entry.pop("_id", None)
 
         return jsonify({
             'success': True,
@@ -530,7 +533,7 @@ def upload_resumes():
 
         candidate_entries = []
 
-        job_list = get_company_specific_data('job_data_list', company_id)
+        job_list = get_company_data(company_id, 'job_data_list')
 
         for file in files:
             filename = secure_filename(file.filename)
@@ -560,7 +563,10 @@ def upload_resumes():
             candidate_entries.append(entry)
 
         # Guardar en data/companies/<company_id>/candidates.json
-        save_company_specific_data('candidates', company_id, candidate_entries)
+        save_company_data(company_id, 'candidates', candidate_entries)
+
+        for c in candidate_entries:
+            c.pop("_id", None)
 
         return jsonify({
             'success': True,
@@ -579,6 +585,12 @@ def get_results():
             return jsonify({'error': 'No hay candidatos analizados'}), 400
 
         all_scores = [m["score"] for c in recruitment_ai.candidates for m in c["mejores_puestos"]]
+
+        for p in recruitment_ai.job_data_list:
+            p.pop('_id', None)
+
+        for c in recruitment_ai.candidates:
+            c.pop('_id', None)
 
         return jsonify({
             'puestos': recruitment_ai.job_data_list,
@@ -633,8 +645,8 @@ def reset():
                 os.remove(os.path.join(app.config['UPLOAD_FOLDER'], filename))
 
         # Borrar datos específicos de la empresa
-        save_company_specific_data('job_data_list', company_id, [])
-        save_company_specific_data('candidates', company_id, [])
+        save_company_data(company_id, 'job_data_list', [])
+        save_company_data(company_id, 'candidates', [])
 
         return jsonify({'success': True, 'message': 'Sistema reiniciado para la empresa actual'})
     except Exception as e:
@@ -648,8 +660,8 @@ def job_results(job_id):
         company_id = request.current_user['company_id']
         
         # 🔁 Cargar puestos reales desde el archivo de la empresa
-        job_list = get_company_specific_data('job_data_list', company_id)
-        candidates = get_company_specific_data('candidates', company_id)
+        job_list = get_company_data(company_id, 'job_data_list')
+        candidates = get_company_data(company_id, 'candidates')
 
         job = next((j for j in job_list if j["id"] == job_id), None)
         if not job:
@@ -667,6 +679,8 @@ def job_results(job_id):
                 })
 
         resultados = sorted(resultados, key=lambda r: r["score"], reverse=True)
+
+        job.pop('_id', None)
 
         return jsonify({
             'job': job,
@@ -745,8 +759,14 @@ def validate_token():
 def api_init():
     try:
         company_id = request.current_user['company_id']
-        jobs = get_company_specific_data('job_data_list', company_id)
-        candidates = get_company_specific_data('candidates', company_id)
+        jobs = get_company_data(company_id, 'job_data_list')
+        candidates = get_company_data(company_id, 'candidates')
+
+        for j in jobs:
+            j.pop('_id', None)
+        for c in candidates:
+            c.pop('_id', None)
+            
         return jsonify({
             'puestos': jobs,
             'candidatos': candidates

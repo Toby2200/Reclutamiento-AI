@@ -1,78 +1,60 @@
-import json, os
+# create_data.py (versión MongoDB)
 from werkzeug.security import generate_password_hash
-from datetime import datetime, timezone
+from datetime import datetime
+from pymongo import MongoClient
+import os
+from dotenv import load_dotenv
 
-# 🔧 CONFIGURACIÓN
-empresa_nombre = "Servica"
+# Cargar variables de entorno
+load_dotenv()
+client = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017"))
+db = client["smart_recruitment"]
+
+# 👉 CONFIGURACIÓN DE LA EMPRESA Y USUARIO
+empresa_nombre = "Centro Textil"
 admin_email = "andres@gmail.com"
 admin_password = "Abefeler"
+admin_nombre = "Administrador"
 
+# 👉 CREACIÓN DEL company_id Y user_id
 company_id = empresa_nombre.lower().replace(" ", "_").replace("á", "a").replace("é", "e")
 user_id = f"admin_{company_id}"
 
-DATA_DIR = 'data'
-COMPANIES_DIR = os.path.join(DATA_DIR, 'companies')
-EMPRESA_DIR = os.path.join(COMPANIES_DIR, company_id)
-os.makedirs(EMPRESA_DIR, exist_ok=True)
-
-# 📄 Cargar o inicializar companies.json
-companies_path = os.path.join(DATA_DIR, 'companies.json')
-if os.path.exists(companies_path):
-    try:
-        with open(companies_path, 'r') as f:
-            companies = json.load(f)
-    except json.JSONDecodeError:
-        print("⚠️  companies.json está malformado. Se inicializa vacío.")
-        companies = {}
+# 👉 Verificar si la empresa ya existe
+if db.companies.find_one({"company_id": company_id}):
+    print(f"⚠️ La empresa '{empresa_nombre}' ya existe en MongoDB.")
 else:
-    companies = {}
+    company_data = {
+        "company_id": company_id,
+        "company_name": empresa_nombre,
+        "created_at": datetime.now().isoformat(),
+        "plan": "free",
+        "settings": {
+            "max_users": 5,
+            "max_jobs": 10,
+            "max_candidates": 100
+        }
+    }
+    db.companies.insert_one(company_data)
+    print(f"🏢 Empresa '{empresa_nombre}' creada en MongoDB.")
 
-# ✅ Agregar o actualizar empresa
-companies[company_id] = {
-    "company_id": company_id,
-    "nombre": empresa_nombre,
-    "created_at": datetime.now(timezone.utc).isoformat()
-}
-
-with open(companies_path, 'w') as f:
-    json.dump(companies, f, indent=2)
-
-# 📄 Cargar o inicializar users.json
-users_path = os.path.join(DATA_DIR, 'users.json')
-if os.path.exists(users_path):
-    try:
-        with open(users_path, 'r') as f:
-            users = json.load(f)
-    except json.JSONDecodeError:
-        print("⚠️  users.json está malformado. Se inicializa vacío.")
-        users = {}
+# 👉 Verificar si el usuario ya existe
+if db.users.find_one({"email": admin_email}):
+    print(f"⚠️ El usuario '{admin_email}' ya existe.")
 else:
-    users = {}
+    user_data = {
+        "user_id": user_id,
+        "name": admin_nombre,
+        "email": admin_email,
+        "password_hash": generate_password_hash(admin_password),
+        "company_id": company_id,
+        "role": "admin",
+        "created_at": datetime.now().isoformat(),
+        "last_login": None,
+        "is_active": True,
+        "created_by": "script"
+    }
+    db.users.insert_one(user_data)
+    print(f"👤 Usuario admin '{admin_email}' creado con éxito.")
 
-# ✅ Agregar o actualizar usuario admin
-users[admin_email] = {
-    "user_id": user_id,
-    "name": "Administrador",
-    "email": admin_email,
-    "password_hash": generate_password_hash(admin_password),
-    "company_id": company_id,
-    "role": "admin",
-    "created_at": datetime.now(timezone.utc).isoformat(),
-    "last_login": None,
-    "is_active": True,
-    "created_by": "sistema"
-}
-
-with open(users_path, 'w') as f:
-    json.dump(users, f, indent=2)
-
-# 📄 Crear archivos vacíos por empresa si no existen
-for archivo in ["job_data_list.json", "candidates.json"]:
-    ruta = os.path.join(EMPRESA_DIR, archivo)
-    if not os.path.exists(ruta):
-        with open(ruta, 'w') as f:
-            json.dump([], f)
-
-print(f"✅ Empresa '{empresa_nombre}' creada o actualizada con éxito.")
-print(f"👤 Admin: {admin_email}")
-print(f"🔑 Contraseña: {admin_password}")
+print(f"✅ Listo para usar la empresa '{empresa_nombre}' con admin '{admin_email}'.")

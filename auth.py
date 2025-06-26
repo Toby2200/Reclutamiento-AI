@@ -1,221 +1,129 @@
+# auth.py (versión MongoDB)
 import hashlib
 import secrets
 import jwt
 import os
 from datetime import datetime, timedelta
-from functools import wraps
-from flask import request, jsonify, session
-import json
 import re
 from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
+from mongo import (
+    get_item, insert_item, update_item, delete_item, get_all_items
+)
+
+load_dotenv()
 
 class AuthManager:
     def __init__(self):
         self.secret_key = os.getenv('JWT_SECRET_KEY', 'clave_por_defecto_si_no_hay_env')
-        self.users_file = 'data/users.json'
-        self.companies_file = 'data/companies.json'
-        self.sessions_file = 'data/active_sessions.json'
-        self.ensure_data_files()
-        
-    def ensure_data_files(self):
-        """Crear archivos de datos si no existen"""
-        os.makedirs('data', exist_ok=True)
-        
-        if not os.path.exists(self.users_file):
-            with open(self.users_file, 'w', encoding='utf-8') as f:
-                json.dump({}, f)
-                
-        if not os.path.exists(self.companies_file):
-            with open(self.companies_file, 'w', encoding='utf-8') as f:
-                json.dump({}, f)
-                
-        if not os.path.exists(self.sessions_file):
-            with open(self.sessions_file, 'w', encoding='utf-8') as f:
-                json.dump({}, f)
-    
-    def load_users(self):
-        """Cargar usuarios desde archivo"""
-        try:
-            with open(self.users_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except:
-            return {}
-    
-    def save_users(self, users):
-        """Guardar usuarios en archivo"""
-        with open(self.users_file, 'w', encoding='utf-8') as f:
-            json.dump(users, f, indent=2, ensure_ascii=False)
-    
-    def load_companies(self):
-        """Cargar empresas desde archivo"""
-        try:
-            with open(self.companies_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except:
-            return {}
-    
-    def save_companies(self, companies):
-        """Guardar empresas en archivo"""
-        with open(self.companies_file, 'w', encoding='utf-8') as f:
-            json.dump(companies, f, indent=2, ensure_ascii=False)
-    
-    def load_sessions(self):
-        """Cargar sesiones activas"""
-        try:
-            with open(self.sessions_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        except:
-            return {}
-    
-    def save_sessions(self, sessions):
-        """Guardar sesiones activas"""
-        with open(self.sessions_file, 'w', encoding='utf-8') as f:
-            json.dump(sessions, f, indent=2, ensure_ascii=False)
-    
+
     def validate_email(self, email):
-        """Validar formato de email"""
-        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-        return re.match(pattern, email) is not None
-    
+        return re.match(r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$', email) is not None
+
     def validate_password_strength(self, password):
-        """Validar fortaleza de contraseña"""
         if len(password) < 8:
-            return False, "La contraseña debe tener al menos 8 caracteres"
+            return False, "Debe tener al menos 8 caracteres"
         if not re.search(r'[A-Z]', password):
-            return False, "La contraseña debe contener al menos una mayúscula"
+            return False, "Debe tener al menos una mayúscula"
         if not re.search(r'[a-z]', password):
-            return False, "La contraseña debe contener al menos una minúscula"
+            return False, "Debe tener al menos una minúscula"
         if not re.search(r'\d', password):
-            return False, "La contraseña debe contener al menos un número"
-        if not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
-            return False, "La contraseña debe contener al menos un carácter especial"
-        return True, "Contraseña válida"
-    
-    def generate_company_id(self, company_name):
-        """Generar ID único para empresa"""
-        base_id = re.sub(r'[^a-zA-Z0-9]', '', company_name.lower())[:10]
-        timestamp = str(int(datetime.now().timestamp()))[-6:]
-        return f"{base_id}_{timestamp}"
-    
-    def register_company(self, company_data):
-        """Registrar nueva empresa"""
-        required_fields = ['company_name', 'admin_email', 'admin_password', 'admin_name']
-        
-        # Validar campos requeridos
-        for field in required_fields:
-            if not company_data.get(field):
-                return False, f"Campo requerido: {field}"
-        
-        # Validar email
-        if not self.validate_email(company_data['admin_email']):
+            return False, "Debe tener al menos un número"
+        if not re.search(r'[!@#$%^&*(),.?\":{}|<>]', password):
+            return False, "Debe tener al menos un carácter especial"
+        return True, "OK"
+
+    def generate_company_id(self, name):
+        slug = re.sub(r'[^a-zA-Z0-9]', '', name.lower())[:10]
+        ts = str(int(datetime.now().timestamp()))[-6:]
+        return f"{slug}_{ts}"
+
+    def register_company(self, data):
+        required = ['company_name', 'admin_email', 'admin_password', 'admin_name']
+        for field in required:
+            if not data.get(field):
+                return False, f"Falta el campo: {field}"
+
+        if not self.validate_email(data['admin_email']):
             return False, "Email inválido"
-        
-        # Validar contraseña
-        is_valid, message = self.validate_password_strength(company_data['admin_password'])
-        if not is_valid:
-            return False, message
-        
-        users = self.load_users()
-        companies = self.load_companies()
-        
-        # Verificar si el email ya existe
-        if company_data['admin_email'] in users:
-            return False, "El email ya está registrado"
-        
-        # Generar IDs únicos
-        company_id = self.generate_company_id(company_data['company_name'])
+
+        ok, msg = self.validate_password_strength(data['admin_password'])
+        if not ok:
+            return False, msg
+
+        if get_item('users', {'email': data['admin_email']}):
+            return False, "Email ya registrado"
+
+        company_id = self.generate_company_id(data['company_name'])
         user_id = f"admin_{company_id}"
-        
-        # Crear empresa
-        companies[company_id] = {
-            'company_name': company_data['company_name'],
+        plan = data.get('plan', 'free')
+
+        company = {
             'company_id': company_id,
+            'company_name': data['company_name'],
             'created_at': datetime.now().isoformat(),
-            'plan': company_data.get('plan', 'free'),
+            'plan': plan,
             'settings': {
-                'max_users': 5 if company_data.get('plan') == 'free' else 50,
-                'max_jobs': 10 if company_data.get('plan') == 'free' else 1000,
-                'max_candidates': 100 if company_data.get('plan') == 'free' else 10000
+                'max_users': 5 if plan == 'free' else 50,
+                'max_jobs': 10 if plan == 'free' else 1000,
+                'max_candidates': 100 if plan == 'free' else 10000
             }
         }
-        
-        # Crear usuario administrador
-        users[company_data['admin_email']] = {
+
+        user = {
             'user_id': user_id,
-            'name': company_data['admin_name'],
-            'email': company_data['admin_email'],
-            'password_hash': generate_password_hash(company_data['admin_password']),
+            'name': data['admin_name'],
+            'email': data['admin_email'],
+            'password_hash': generate_password_hash(data['admin_password']),
             'company_id': company_id,
             'role': 'admin',
             'created_at': datetime.now().isoformat(),
             'last_login': None,
             'is_active': True
         }
-        
-        # Guardar datos
-        self.save_companies(companies)
-        self.save_users(users)
-        
-        # Crear directorio de datos para la empresa
-        company_data_dir = f'data/companies/{company_id}'
-        os.makedirs(company_data_dir, exist_ok=True)
-        os.makedirs(f'{company_data_dir}/uploads', exist_ok=True)
-        
-        # Inicializar archivos de datos de la empresa
-        with open(f'{company_data_dir}/job_data_list.json', 'w', encoding='utf-8') as f:
-            json.dump([], f)
-        with open(f'{company_data_dir}/candidates.json', 'w', encoding='utf-8') as f:
-            json.dump([], f)
-        
+
+        insert_item('companies', company)
+        insert_item('users', user)
+
         return True, {
             'company_id': company_id,
             'admin_user_id': user_id,
             'message': 'Empresa registrada exitosamente'
         }
-    
+
     def login_user(self, email, password):
-        """Autenticar usuario"""
-        users = self.load_users()
-        
-        if email not in users:
+        user = get_item('users', {'email': email})
+        if not user or not user.get('is_active', True):
             return False, "Credenciales inválidas"
-        
-        user = users[email]
-        
-        if not user.get('is_active', True):
-            return False, "Cuenta desactivada"
-        
+
         if not check_password_hash(user['password_hash'], password):
             return False, "Credenciales inválidas"
-        
-        # Actualizar último login
+
         user['last_login'] = datetime.now().isoformat()
-        users[email] = user
-        self.save_users(users)
-        
-        # Generar token JWT
-        token_payload = {
+        update_item('users', {'email': email}, {'last_login': user['last_login']})
+
+        token_data = {
             'user_id': user['user_id'],
             'email': user['email'],
             'company_id': user['company_id'],
             'role': user['role'],
             'exp': datetime.utcnow() + timedelta(hours=24)
         }
-        
-        token = jwt.encode(token_payload, self.secret_key, algorithm='HS256')
-        
-        # Guardar sesión activa
-        sessions = self.load_sessions()
+
+        token = jwt.encode(token_data, self.secret_key, algorithm='HS256')
         session_id = secrets.token_hex(16)
-        sessions[session_id] = {
+
+        session_data = {
+            'session_id': session_id,
             'user_id': user['user_id'],
             'company_id': user['company_id'],
             'token': token,
             'created_at': datetime.now().isoformat(),
             'expires_at': (datetime.now() + timedelta(hours=24)).isoformat()
         }
-        self.save_sessions(sessions)
-        
+
+        insert_item('sessions', session_data)
+
         return True, {
             'token': token,
             'session_id': session_id,
@@ -227,117 +135,69 @@ class AuthManager:
                 'role': user['role']
             }
         }
-    
+
     def verify_token(self, token):
-        """Verificar token JWT"""
         try:
             payload = jwt.decode(token, self.secret_key, algorithms=['HS256'])
-            
-            # Verificar si la sesión sigue activa
-            sessions = self.load_sessions()
-            active_session = None
-            for session_id, session_data in sessions.items():
-                if session_data.get('token') == token:
-                    active_session = session_data
-                    break
-            
-            if not active_session:
+            session = get_item('sessions', {'token': token})
+            if not session:
                 return False, "Sesión inválida"
-            
-            # Verificar expiración
-            if datetime.now() > datetime.fromisoformat(active_session['expires_at']):
+            if datetime.now() > datetime.fromisoformat(session['expires_at']):
                 return False, "Sesión expirada"
-            
             return True, payload
-            
         except jwt.ExpiredSignatureError:
             return False, "Token expirado"
         except jwt.InvalidTokenError:
             return False, "Token inválido"
-    
+
     def logout_user(self, token):
-        """Cerrar sesión de usuario"""
-        sessions = self.load_sessions()
-        
-        # Encontrar y eliminar la sesión
-        session_to_remove = None
-        for session_id, session_data in sessions.items():
-            if session_data.get('token') == token:
-                session_to_remove = session_id
-                break
-        
-        if session_to_remove:
-            del sessions[session_to_remove]
-            self.save_sessions(sessions)
-            return True, "Sesión cerrada exitosamente"
-        
-        return False, "Sesión no encontrada"
-    
+        session = get_item('sessions', {'token': token})
+        if not session:
+            return False, "Sesión no encontrada"
+        delete_item('sessions', {'token': token})
+        return True, "Sesión cerrada"
+
     def is_token_valid(self, token):
-        """Verifica si el token JWT es válido y activo"""
         try:
-            # Decodificar token
             payload = jwt.decode(token, self.secret_key, algorithms=["HS256"])
-            
-            # Verificar si existe en sesiones activas
-            sessions = self.load_sessions()
-            for session_data in sessions.values():
-                if session_data.get("token") == token:
-                    # Verificar expiración
-                    expires_at = session_data.get("expires_at")
-                    if not expires_at:
-                        return False
-                    expires = datetime.fromisoformat(expires_at)
-                    return datetime.utcnow() < expires
-            return False  # Token no está en sesiones activas
+            session = get_item('sessions', {'token': token})
+            if not session:
+                return False
+            expires = datetime.fromisoformat(session['expires_at'])
+            return datetime.utcnow() < expires
         except Exception:
             return False
-    
+
     def add_user_to_company(self, admin_token, user_data):
-        """Agregar usuario a empresa (solo admin)"""
-        # Verificar que quien agrega es admin
         is_valid, payload = self.verify_token(admin_token)
-        if not is_valid:
-            return False, "Token inválido"
-        
-        if payload.get('role') != 'admin':
-            return False, "Solo administradores pueden agregar usuarios"
-        
-        # Validar datos del nuevo usuario
-        required_fields = ['name', 'email', 'password', 'role']
-        for field in required_fields:
-            if not user_data.get(field):
-                return False, f"Campo requerido: {field}"
-        
+        if not is_valid or payload.get('role') != 'admin':
+            return False, "No autorizado"
+
+        for f in ['name', 'email', 'password', 'role']:
+            if not user_data.get(f):
+                return False, f"Campo requerido: {f}"
+
         if not self.validate_email(user_data['email']):
             return False, "Email inválido"
-        
-        is_valid, message = self.validate_password_strength(user_data['password'])
-        if not is_valid:
-            return False, message
-        
-        users = self.load_users()
-        companies = self.load_companies()
-        
-        if user_data['email'] in users:
-            return False, "El email ya está registrado"
-        
+
+        ok, msg = self.validate_password_strength(user_data['password'])
+        if not ok:
+            return False, msg
+
+        if get_item('users', {'email': user_data['email']}):
+            return False, "Email ya registrado"
+
         company_id = payload['company_id']
-        company = companies.get(company_id)
-        
+        company = get_item('companies', {'company_id': company_id})
         if not company:
             return False, "Empresa no encontrada"
-        
-        # Verificar límite de usuarios
-        company_users = [u for u in users.values() if u.get('company_id') == company_id]
-        max_users = company.get('settings', {}).get('max_users', 5)
-        
-        if len(company_users) >= max_users:
-            return False, f"Límite de usuarios alcanzado ({max_users})"
-        
-        # Crear nuevo usuario
-        user_id = f"user_{company_id}_{len(company_users) + 1}"
-        users[user_data['email']] = {
+
+        usuarios = get_all_items('users', {'company_id': company_id})
+        if len(usuarios) >= company['settings']['max_users']:
+            return False, "Límite de usuarios alcanzado"
+
+        user_id = f"user_{company_id}_{len(usuarios) + 1}"
+        user = {
             'user_id': user_id,
             'name': user_data['name'],
             'email': user_data['email'],
@@ -349,62 +209,17 @@ class AuthManager:
             'is_active': True,
             'created_by': payload['user_id']
         }
-        
-        self.save_users(users)
-        
-        return True, {
-            'user_id': user_id,
-            'message': 'Usuario agregado exitosamente'
-        }
-    
-    def get_company_data_path(self, company_id):
-        """Obtener ruta de datos de la empresa"""
-        return f'data/companies/{company_id}'
-    
+
+        insert_item('users', user)
+        return True, {'user_id': user_id, 'message': 'Usuario agregado exitosamente'}
+
     def get_company_users(self, company_id):
-        """Obtener todos los usuarios de una empresa"""
-        users = self.load_users()
-        return [u for u in users.values() if u.get('company_id') == company_id]
-    
+        return get_all_items('users', {'company_id': company_id})
+
     def cleanup_expired_sessions(self):
-        """Limpiar sesiones expiradas"""
-        sessions = self.load_sessions()
-        current_time = datetime.now()
-        
-        expired_sessions = []
-        for session_id, session_data in sessions.items():
-            if current_time > datetime.fromisoformat(session_data['expires_at']):
-                expired_sessions.append(session_id)
-        
-        for session_id in expired_sessions:
-            del sessions[session_id]
-        
-        if expired_sessions:
-            self.save_sessions(sessions)
-        
-        return len(expired_sessions)
-
-# Función helper para obtener datos específicos de la empresa
-def get_company_specific_data(data_type, company_id):
-    """Obtener datos específicos de una empresa"""
-    auth_manager = AuthManager()
-    company_path = auth_manager.get_company_data_path(company_id)
-    file_path = f"{company_path}/{data_type}.json"
-    
-    try:
-        if os.path.exists(file_path):
-            with open(file_path, 'r', encoding='utf-8') as f:
-                return json.load(f)
-        return []
-    except Exception:
-        return []
-
-def save_company_specific_data(data_type, company_id, data):
-    """Guardar datos específicos de una empresa"""
-    auth_manager = AuthManager()
-    company_path = auth_manager.get_company_data_path(company_id)
-    os.makedirs(company_path, exist_ok=True)
-    file_path = f"{company_path}/{data_type}.json"
-    
-    with open(file_path, 'w', encoding='utf-8') as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+        sesiones = get_all_items('sessions')
+        ahora = datetime.now()
+        expiradas = [s for s in sesiones if ahora > datetime.fromisoformat(s['expires_at'])]
+        for s in expiradas:
+            delete_item('sessions', {'session_id': s['session_id']})
+        return len(expiradas)
