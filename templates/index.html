@@ -249,14 +249,76 @@ document.getElementById('job-form').addEventListener('submit', async function(e)
 function renderJobList() {
   const panel = document.getElementById('job-panel');
   panel.innerHTML = '<h3>📌 Lista de Puestos</h3>';
+
   puestos.forEach((p, index) => {
+    const div = document.createElement('div');
+    div.style.marginBottom = '10px';
+
     const btn = document.createElement('button');
     btn.textContent = `${p.analisis.puesto || p.nombre_archivo}`;
-    btn.style.display = 'block';
-    btn.style.marginBottom = '10px';
+    btn.style.marginRight = '10px';
     btn.onclick = () => showJobDetail(index);
-    panel.appendChild(btn);
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = '🗑 Eliminar';
+    delBtn.style.color = 'red';
+    delBtn.onclick = () => deleteJob(p.id);
+
+    div.appendChild(btn);
+    div.appendChild(delBtn);
+    panel.appendChild(div);
   });
+}
+
+async function deleteJob(jobId) {
+  if (!confirm("¿Seguro que deseas eliminar este puesto de trabajo?")) return;
+
+  const res = await fetchWithAuth("/api/delete_job", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ job_id: jobId })
+  });
+
+  const data = await res.json();
+  if (data.success) {
+    alert("✅ Puesto eliminado correctamente");
+    cargarPuestosExistentes();  // recarga puestos actualizados
+  } else {
+    alert("❌ Error al eliminar: " + (data.error || "desconocido"));
+  }
+}
+
+  async function deleteResume(resumeId) {
+  if (!confirm("¿Estás seguro de que deseas eliminar este CV?")) return;
+
+  const res = await fetchWithAuth("/api/delete_resume", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ resume_id: resumeId })
+  });
+
+  const data = await res.json();
+
+  if (data.success) {
+    alert("✅ CV eliminado correctamente");
+
+    // Obtener el ID del puesto si estás en la página de resultados de un puesto
+    const jobMatch = window.location.href.match(/job_results\/([a-z0-9\-]+)/i);
+    if (jobMatch) {
+      const jobId = jobMatch[1];
+      // Volver a pedir los resultados actualizados para ese puesto
+      const res = await fetchWithAuth(`/job_results/${jobId}`);
+      const data = await res.json();
+      if (data && data.resultados) {
+        mostrarResultados(data.resultados);  // función que ya tienes
+      }
+    } else {
+      // Si no estás viendo un puesto específico, recargar toda la página
+      window.location.reload();
+    }
+  } else {
+    alert("❌ Error al eliminar CV: " + (data.error || "desconocido"));
+  }
 }
 
 async function showJobDetail(index) {
@@ -374,6 +436,11 @@ function mostrarResultados(candidatos) {
       html += `</ul>`;
     }
 
+    html += `
+      <button onclick="deleteResume('${c.id}')" style="color:red; margin-top: 10px;">🗑 Borrar CV</button>
+    `;
+
+
     html += `</div>`;
     container.innerHTML += html;
   });
@@ -398,12 +465,12 @@ async function downloadReport() {
 
 async function resetSystem() {
   if (confirm('¿Seguro que deseas reiniciar el sistema?')) {
-    const res = await fetchWithAuth('/reset');
+    const res = await fetchWithAuth('/reset', { method: 'POST' });
     const data = await res.json();
     if (data.success) {
       location.reload();
     } else {
-      alert('Error al reiniciar');
+      alert('❌ Error al reiniciar: ' + (data.error || 'desconocido'));
     }
   }
 }

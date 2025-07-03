@@ -65,8 +65,8 @@ class AuthManager:
             'plan': plan,
             'settings': {
                 'max_users': 5 if plan == 'free' else 50,
-                'max_jobs': 10 if plan == 'free' else 1000,
-                'max_candidates': 100 if plan == 'free' else 10000
+                'max_jobs': 5 if plan == 'free' else 1000,
+                'max_candidates': 10 if plan == 'free' else 10000
             }
         }
 

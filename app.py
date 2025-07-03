@@ -15,8 +15,10 @@ from werkzeug.utils import secure_filename
 import uuid
 from dotenv import load_dotenv
 from auth import AuthManager
-from mongo import get_company_data, save_company_data
+from mongo import get_company_data, save_company_data, get_collection
 from auth_decorators import require_auth, require_admin
+import requests
+from datetime import datetime, timezone
 
 app = Flask(__name__)
 
@@ -37,11 +39,12 @@ os.makedirs('data', exist_ok=True)
 
 class SmartRecruitmentAI:
     def __init__(self):
+        self.logger = logging.getLogger(__name__)  # ✅ Añadir esta línea
         self.job_data_list = []
         self.candidates = []
         self.vectorizer = TfidfVectorizer(stop_words='spanish', max_features=1000, ngram_range=(1,2))
         self.setup_ai_models()
-        self.load_data_from_disk()  # ✅ cargar si existen
+        self.load_data_from_disk()
     
     def load_data_from_disk(self):
         try:
@@ -74,7 +77,12 @@ class SmartRecruitmentAI:
             openai.api_key = os.getenv('OPENAI_API_KEY')
             
             # Modelo local para embeddings
-            self.embedder = pipeline("feature-extraction", model="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+            self.embedder = pipeline(
+                "feature-extraction",
+                model="./models/paraphrase-multilingual-MiniLM-L12-v2",  # ruta local
+                tokenizer="./models/paraphrase-multilingual-MiniLM-L12-v2",
+                local_files_only=True
+            )
             logger.info("Modelos AI configurados")
         except Exception as e:
             logger.error(f"Error configurando modelos: {e}")
@@ -95,66 +103,166 @@ class SmartRecruitmentAI:
             logger.error(f"Error extrayendo texto: {e}")
             return ""
 
+    def analyze_with_local_model(self, text, info_type):
+        """Analiza texto usando Hugging Face por defecto si es corto, o como fallback si Ollama falla"""
+        word_count = len(text.split())
+
+        if word_count < 69:
+            self.logger.info("✅ Usando modelo Hugging Face por texto corto")
+            summarizer = pipeline(
+                "summarization",
+                model="./models/xlsum",  # ruta local donde descargaste el modelo
+                tokenizer="./models/xlsum",
+                local_files_only=True
+            )
+            resumen = summarizer(text[:1024], max_length=256, do_sample=False)[0]["summary_text"]
+            return {
+                "resumen_profesional": resumen,
+                "habilidades_tecnicas": self.extract_skills_from_text(text),
+                "años_experiencia": self.extract_resume_smart(text).get("años_experiencia", 0),
+                "nivel_educativo": self.extract_resume_smart(text).get("nivel_educativo", "bachillerato"),
+                "keywords": self.extract_keywords_tfidf(text),
+                "sectores_experiencia": self.detect_work_sectors(text),
+                "nombre": self.extract_resume_smart(text).get("nombre", ""),
+                "email": self.extract_resume_smart(text).get("email", ""),
+                "telefono": self.extract_resume_smart(text).get("telefono", "")
+            }
+
+        # ✅ Texto largo: primero intentar con modelo local Gemma
+        self.logger.info("✅ Usando modelo local Gemma:2b vía Ollama")
+        prompt = self.build_prompt_for(info_type, text[:3000])
+        try:
+            self.logger.info(f"📨 Prompt enviado a Gemma:\n{prompt}")
+            response = requests.post(
+                "http://localhost:11434/api/generate",
+                json={"model": "gemma:2b", "prompt": prompt, "stream": False}
+            )
+
+            if response.status_code != 200:
+                self.logger.error(f"❌ Ollama respondió con código {response.status_code}")
+                self.logger.error(f"Respuesta de Ollama: {response.text}")
+                raise Exception("Respuesta inválida de Ollama")
+
+            result_json = response.json()
+            result = result_json.get("response", "")
+
+            if result.strip().startswith("```json"):
+                result = result.strip().removeprefix("```json").removesuffix("```").strip()
+
+            parsed = json.loads(result)
+
+            # ⚠️ Fallback automático si la respuesta es vacía o inútil
+            if not any(parsed.values()) or all(v in ("", [], 0) for v in parsed.values()):
+                self.logger.warning("⚠️ Respuesta de Gemma:2b fue vacía o incompleta. Usando Hugging Face como fallback.")
+                return self.hybrid_extraction(text, info_type)
+
+            return parsed
+
+        except Exception as e:
+            self.logger.error(f"❌ Error usando Gemma:2b con Ollama: {e}")
+            self.logger.info("🔁 Usando Hugging Face como último recurso")
+            return self.hybrid_extraction(text, info_type)
+
     def smart_extract_info(self, text, info_type):
-        """Extracción inteligente usando IA"""
+        """
+        Extracción inteligente con revisión secundaria de Hugging Face si se usa Ollama.
+        Prioriza Ollama pero rellena campos faltantes con Hugging Face.
+        Usa OpenAI solo si FORZADO vía FORCE_OPENAI=true
+        """
         prompts = {
             'job_analysis': f"""
-            Analiza esta descripción de trabajo y extrae la información en formato JSON:
-            {{
-                "puesto": "título del puesto",
-                "resumen": "descripción breve",
-                "responsabilidades": ["lista de responsabilidades"],
-                "requisitos": ["requisitos técnicos y experiencia"],
-                "habilidades": ["habilidades técnicas requeridas"],
-                "años_experiencia": número,
-                "educacion_requerida": "nivel educativo",
-                "sector": "sector de la industria",
-                "nivel_puesto": "junior/mid/senior/gerencial",
-                "keywords": ["palabras clave técnicas"]
-            }}
-            
-            Texto: {text[:2000]}
-            """,
-            
+    Analiza esta descripción de trabajo y extrae la información en formato JSON:
+    {{
+        "puesto": "título del puesto",
+        "resumen": "descripción breve",
+        "responsabilidades": ["lista de responsabilidades"],
+        "requisitos": ["requisitos técnicos y experiencia"],
+        "habilidades": ["habilidades técnicas requeridas"],
+        "años_experiencia": número,
+        "educacion_requerida": "nivel educativo",
+        "sector": "sector de la industria",
+        "nivel_puesto": "junior/mid/senior/gerencial",
+        "keywords": ["palabras clave técnicas"]
+    }}
+
+    Texto: {text[:2000]}
+    """,
+
             'resume_analysis': f"""
-            Analiza este CV y extrae la información en formato JSON:
-            {{
-                "nombre": "nombre completo",
-                "email": "email",
-                "telefono": "teléfono",
-                "resumen_profesional": "resumen del perfil",
-                "años_experiencia": número total de años,
-                "educacion": ["títulos académicos"],
-                "nivel_educativo": "bachillerato/técnico/licenciatura/maestría/doctorado",
-                "experiencia": [
-                    {{"empresa": "nombre", "puesto": "cargo", "periodo": "fechas", "descripcion": "funciones"}}
-                ],
-                "habilidades_tecnicas": ["lista de habilidades técnicas"],
-                "habilidades_blandas": ["lista de habilidades blandas"],
-                "certificaciones": ["certificaciones"],
-                "idiomas": ["idiomas"],
-                "sectores_experiencia": ["sectores donde ha trabajado"],
-                "keywords": ["palabras clave del perfil"]
-            }}
-            
-            Texto: {text[:2000]}
-            """
+    Analiza este CV y extrae la información en formato JSON:
+    {{
+        "nombre": "nombre completo",
+        "email": "email",
+        "telefono": "teléfono",
+        "resumen_profesional": "resumen del perfil",
+        "años_experiencia": número total de años,
+        "educacion": ["títulos académicos"],
+        "nivel_educativo": "bachillerato/técnico/licenciatura/maestría/doctorado",
+        "experiencia": [
+            {{"empresa": "nombre", "puesto": "cargo", "periodo": "fechas", "descripcion": "funciones"}}
+        ],
+        "habilidades_tecnicas": ["lista de habilidades técnicas"],
+        "habilidades_blandas": ["lista de habilidades blandas"],
+        "certificaciones": ["certificaciones"],
+        "idiomas": ["idiomas"],
+        "sectores_experiencia": ["sectores donde ha trabajado"],
+        "keywords": ["palabras clave del perfil"]
+    }}
+
+    Texto: {text[:2000]}
+    """
         }
-        
+
+        usar_openai = os.getenv("FORCE_OPENAI", "false").lower() == "true"
+        data = {}
+
         try:
-            # Si tienes OpenAI configurado, usa GPT
-            if hasattr(openai, 'api_key') and openai.api_key:
-                response = openai.ChatCompletion.create(
+            if usar_openai and openai.api_key:
+                from openai import OpenAI
+                client = OpenAI()
+                self.logger.info("🧠 Usando GPT-3.5 de OpenAI (forzado por config)")
+                response = client.chat.completions.create(
                     model="gpt-3.5-turbo",
                     messages=[{"role": "user", "content": prompts[info_type]}],
                     temperature=0.1
                 )
-                return json.loads(response.choices[0].message.content)
-        except:
-            pass
-        
-        # Fallback a método híbrido (regex + heurísticas)
-        return self.hybrid_extraction(text, info_type)
+                data = json.loads(response.choices[0].message.content)
+
+            else:
+                # 🧠 Modelo local (Mistral vía Ollama por defecto)
+                self.logger.info("🧠 Usando modelo local por defecto (Ollama o HF)")
+                data = self.analyze_with_local_model(text, info_type)
+
+                # 🧩 Revisión secundaria con Hugging Face si el modelo principal fue Ollama
+                data_hf = self.hybrid_extraction(text, info_type)
+
+                # 🔁 Completar campos faltantes
+                for k, v in data_hf.items():
+                    if k not in data or data[k] in (None, '', [], {}, 0):
+                        data[k] = v
+                    elif k == "años_experiencia":
+                        if not isinstance(data[k], int) or data[k] <= 0:
+                            data[k] = v
+
+        except Exception as e:
+            self.logger.error(f"❌ Error en smart_extract_info: {e}")
+            self.logger.info("🔁 Usando método híbrido como respaldo")
+            data = self.hybrid_extraction(text, info_type)
+
+        # ✅ Asegurar que siempre existan los campos mínimos para mostrar en la interfaz
+        obligatorio = [
+            "nombre", "email", "telefono", "resumen_profesional",
+            "años_experiencia", "nivel_educativo", "habilidades_tecnicas",
+            "sectores_experiencia", "idiomas"
+        ]
+        for campo in obligatorio:
+            if campo not in data:
+                data[campo] = "" if isinstance(campo, str) else []
+            elif data[campo] is None:
+                data[campo] = "" if isinstance(data[campo], str) else []
+
+        return data
+
 
     def hybrid_extraction(self, text, info_type):
         """Método híbrido cuando no hay acceso a GPT"""
@@ -348,10 +456,12 @@ class SmartRecruitmentAI:
             weights = job.get("weights") or default_weights
             weights = {k: weights.get(k, default_weights[k]) for k in default_weights}
 
-            # 1. Similitud semántica
+            # 1. Similitud semántica con Hugging Face
             job_text = job["analisis"].get("texto_completo", "")
             candidate_text = candidate.get("texto_completo", "")
-            semantic_score = self.calculate_semantic_similarity(job_text, candidate_text) * 100
+            self.logger.info("🔍 Usando Hugging Face para similitud semántica entre CV y puesto")
+
+            semantic_score = self.match_with_huggingface(candidate_text, job_text).get("puntaje", 0)
 
             # 2. Habilidades técnicas
             job_skills = set(skill.lower() for skill in job["analisis"].get("habilidades", []))
@@ -360,7 +470,11 @@ class SmartRecruitmentAI:
 
             # 3. Años de experiencia
             required_exp = job["analisis"].get("años_experiencia", 0)
-            candidate_exp = candidate.get("años_experiencia", 0)
+            try:
+                candidate_exp = int(candidate.get("años_experiencia", 0) or 0)
+            except:
+                candidate_exp = 0
+
             if required_exp == 0:
                 experience_score = 80
             elif candidate_exp >= required_exp:
@@ -411,12 +525,30 @@ class SmartRecruitmentAI:
             }
 
         except Exception as e:
+            self.logger.error(f"❌ Error en smart_match_candidate: {e}")
             return {
                 "total_score": 0,
                 "details": {},
                 "recommendation": "Error al evaluar candidato",
                 "error": str(e)
             }
+    
+    def match_with_huggingface(self, cv_text, job_text):
+        """Calcula similitud semántica usando Hugging Face (transformers)"""
+        try:
+            from sentence_transformers import SentenceTransformer, util
+
+            model = SentenceTransformer("./models/paraphrase-MiniLM-L6-v2")
+            embeddings = model.encode([cv_text, job_text], convert_to_tensor=True)
+
+            similarity = util.pytorch_cos_sim(embeddings[0], embeddings[1]).item()
+            puntaje = round(similarity * 100, 2)
+
+            return {"puntaje": puntaje}
+
+        except Exception as e:
+            self.logger.error(f"❌ Error en match_with_huggingface: {e}")
+            return {"puntaje": 0}
 
 
     def get_recommendation(self, score):
@@ -443,6 +575,51 @@ class SmartRecruitmentAI:
         if scores.get('experience', 0) < 60: weaknesses.append("Experiencia insuficiente")
         if scores.get('education', 0) < 70: weaknesses.append("Educación por debajo del requerido")
         return weaknesses
+    
+    def build_prompt_for(self, info_type, text):
+        if info_type == 'job_analysis':
+            return f"""
+    Eres un experto en recursos humanos. Analiza la siguiente descripción de puesto y responde en JSON:
+
+    {{
+    "puesto": "",
+    "resumen": "",
+    "responsabilidades": [],
+    "requisitos": [],
+    "habilidades": [],
+    "años_experiencia": 0,
+    "educacion_requerida": "",
+    "sector": "",
+    "nivel_puesto": "",
+    "keywords": []
+    }}
+
+    Texto: {text}
+    """
+        else:
+            return f"""
+    Eres un experto en reclutamiento. Analiza el siguiente CV y responde en JSON:
+
+    {{
+    "nombre": "",
+    "email": "",
+    "telefono": "",
+    "resumen_profesional": "",
+    "años_experiencia": 0,
+    "educacion": [],
+    "nivel_educativo": "",
+    "experiencia": [],
+    "habilidades_tecnicas": [],
+    "habilidades_blandas": [],
+    "certificaciones": [],
+    "idiomas": [],
+    "sectores_experiencia": [],
+    "keywords": []
+    }}
+
+    Texto: {text}
+    """
+
 
 # Instancia global
 recruitment_ai = SmartRecruitmentAI()
@@ -521,35 +698,62 @@ def upload_job():
         logger.error(f"Error en upload_job: {e}")
         return jsonify({'error': str(e)}), 500
 
+@app.route('/api/delete_job', methods=['POST'])
+@require_auth
+def delete_job():
+    try:
+        company_id = request.current_user['company_id']
+        data = request.get_json()
+        job_id = data.get("job_id")
+
+        if not job_id:
+            return jsonify({'success': False, 'error': 'ID de puesto requerido'}), 400
+
+        jobs = get_company_data(company_id, 'job_data_list')
+        updated_jobs = [j for j in jobs if j["id"] != job_id]
+
+        if len(jobs) == len(updated_jobs):
+            return jsonify({'success': False, 'error': 'No se encontró el puesto'}), 404
+
+        save_company_data(company_id, 'job_data_list', updated_jobs)
+        return jsonify({'success': True, 'message': 'Puesto eliminado correctamente'})
+
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/upload_resumes', methods=['POST'])
 @require_auth
 def upload_resumes():
     try:
         company_id = request.current_user['company_id']
-
         files = request.files.getlist('resume_files')
         if not files:
             return jsonify({'error': 'No se recibieron archivos'}), 400
 
-        candidate_entries = []
-
         job_list = get_company_data(company_id, 'job_data_list')
+        collection = get_collection(company_id, 'candidates')  # ✅ colección correcta
+
+        uploaded_candidates = []
 
         for file in files:
             filename = secure_filename(file.filename)
             path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
             file.save(path)
             text = recruitment_ai.extract_text_from_file(path)
+
             info = recruitment_ai.smart_extract_info(text, 'resume_analysis')
             info["texto_completo"] = text
+
+            print("✅ Resultado final del análisis del CV:", info)
 
             entry = {
                 "id": str(uuid.uuid4()),
                 "nombre_archivo": filename,
-                "candidate_analysis": info
+                "candidate_analysis": info,
+                "fecha_subida": datetime.now(timezone.utc),
+                "mejores_puestos": []
             }
 
-            entry["mejores_puestos"] = []
             for job in job_list:
                 resultado = recruitment_ai.smart_match_candidate(info, job)
                 entry["mejores_puestos"].append({
@@ -558,24 +762,45 @@ def upload_resumes():
                     "score": resultado["total_score"],
                     "match_result": resultado
                 })
+
             entry["mejores_puestos"].sort(key=lambda r: r["score"], reverse=True)
 
-            candidate_entries.append(entry)
+            # ✅ Guardar individualmente sin sobrescribir los anteriores
+            collection.insert_one(entry)
 
-        # Guardar en data/companies/<company_id>/candidates.json
-        save_company_data(company_id, 'candidates', candidate_entries)
-
-        for c in candidate_entries:
-            c.pop("_id", None)
+            entry.pop("_id", None)
+            uploaded_candidates.append(entry)
 
         return jsonify({
-            'success': True,
-            'candidates': candidate_entries
+            "success": True,
+            "candidates": uploaded_candidates
         })
 
     except Exception as e:
-        logger.error(f"Error en upload_resumes: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.error(f"❌ Error en upload_resumes: {e}")
+        return jsonify({"error": str(e)}), 500
+    
+@app.route('/api/delete_resume', methods=['POST'])
+@require_auth
+def delete_resume():
+    try:
+        company_id = request.current_user['company_id']
+        data = request.get_json()
+        resume_id = data.get("resume_id")
+
+        if not resume_id:
+            return jsonify({'success': False, 'error': 'ID de CV requerido'}), 400
+
+        collection = get_collection(company_id, "candidates")
+        result = collection.delete_one({'id': resume_id})
+
+        if result.deleted_count == 0:
+            return jsonify({'success': False, 'error': 'No se encontró el CV'}), 404
+
+        return jsonify({'success': True, 'message': 'CV eliminado correctamente'})
+
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/get_results')
 @require_auth
@@ -629,29 +854,23 @@ def download_report():
         return jsonify({'error': str(e)}), 500
 
 
-@app.route('/reset')
+@app.route('/reset', methods=['POST'])
 @require_auth
 @require_admin
 def reset():
     try:
         company_id = request.current_user['company_id']
 
-        recruitment_ai.job_data_list = []
-        recruitment_ai.candidates = []
-
-        # Borrar archivos subidos
-        for filename in os.listdir(app.config['UPLOAD_FOLDER']):
-            if filename != '.gitkeep':
-                os.remove(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-
-        # Borrar datos específicos de la empresa
+        # 🧼 Borrar datos de MongoDB (puestos y candidatos)
         save_company_data(company_id, 'job_data_list', [])
         save_company_data(company_id, 'candidates', [])
 
-        return jsonify({'success': True, 'message': 'Sistema reiniciado para la empresa actual'})
+        logger.info(f"✅ Sistema reiniciado para la empresa {company_id}")
+        return jsonify({'success': True, 'message': 'Sistema reiniciado correctamente'})
+    
     except Exception as e:
-        logger.error(f"Error en reset: {e}")
-        return jsonify({'error': str(e)}), 500
+        logger.error(f"❌ Error en reset: {e}")
+        return jsonify({'success': False, 'error': str(e)}), 500
 
 @app.route('/job_results/<job_id>')
 @require_auth
@@ -659,9 +878,9 @@ def job_results(job_id):
     try:
         company_id = request.current_user['company_id']
         
-        # 🔁 Cargar puestos reales desde el archivo de la empresa
+        # 🔁 Cargar puestos desde la empresa
         job_list = get_company_data(company_id, 'job_data_list')
-        candidates = get_company_data(company_id, 'candidates')
+        candidates = list(get_collection(company_id, "candidates").find())
 
         job = next((j for j in job_list if j["id"] == job_id), None)
         if not job:
@@ -669,17 +888,21 @@ def job_results(job_id):
 
         resultados = []
         for c in candidates:
-            match = next((m for m in c.get("mejores_puestos", []) if m["puesto_id"] == job_id), None)
+            candidate_analysis = c.get("candidate_analysis")
+            if not candidate_analysis:
+                continue  # ❌ Saltar si no tiene análisis
+
+            mejores_puestos = c.get("mejores_puestos", [])
+            match = next((m for m in mejores_puestos if m.get("puesto_id") == job_id), None)
             if match:
                 resultados.append({
-                    'nombre': c["candidate_analysis"]["nombre"],
-                    'email': c["candidate_analysis"].get("email", ""),
-                    'score': match["score"],
-                    'recomendacion': match["match_result"]["recommendation"]
+                    'nombre': candidate_analysis.get("nombre", "Candidato"),
+                    'email': candidate_analysis.get("email", ""),
+                    'score': match.get("score", 0),
+                    'recomendacion': match.get("match_result", {}).get("recommendation", "")
                 })
 
         resultados = sorted(resultados, key=lambda r: r["score"], reverse=True)
-
         job.pop('_id', None)
 
         return jsonify({
@@ -741,6 +964,78 @@ def api_company_users():
     users = auth_manager.get_company_users(company_id)
     return jsonify({'success': True, 'users': users})
 
+@app.route('/api/delete_user', methods=['POST'])
+@require_auth
+@require_admin
+def delete_user():
+    try:
+        current_email = request.current_user['email']
+        data = request.get_json()
+        email_to_delete = data.get("email")
+
+        if not email_to_delete:
+            return jsonify({'success': False, 'error': 'Email requerido'}), 400
+        if email_to_delete == current_email:
+            return jsonify({'success': False, 'error': 'No puedes eliminarte a ti mismo'}), 400
+
+        # Eliminar el usuario de la colección 'users'
+        from mongo import delete_item
+        deleted = delete_item('users', {'email': email_to_delete})
+        if deleted:
+            return jsonify({'success': True, 'message': 'Usuario eliminado'})
+        else:
+            return jsonify({'success': False, 'error': 'No se encontró el usuario'})
+
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+    
+@app.route('/api/update_user', methods=['POST'])
+@require_auth
+@require_admin
+def update_user():
+    try:
+        data = request.get_json()
+
+        target_email = data.get("email")
+        new_name = data.get("name")
+        new_password = data.get("password")
+        new_role = data.get("role")
+
+        if not target_email:
+            return jsonify({'success': False, 'error': 'Email requerido'}), 400
+
+        if new_role not in ['user', 'admin']:
+            return jsonify({'success': False, 'error': 'Rol inválido'}), 400
+
+        from mongo import get_item, update_item
+        from werkzeug.security import generate_password_hash
+
+        existing_user = get_item('users', {'email': target_email})
+        if not existing_user:
+            return jsonify({'success': False, 'error': 'Usuario no encontrado'}), 404
+
+        if existing_user['company_id'] != request.current_user['company_id']:
+            return jsonify({'success': False, 'error': 'No puedes modificar usuarios de otra empresa'}), 403
+
+        update_fields = {}
+        if new_name:
+            update_fields['name'] = new_name
+
+        if new_password and new_password.strip():
+            update_fields['password_hash'] = generate_password_hash(new_password)
+
+        if new_role:
+            update_fields['role'] = new_role
+
+        if update_fields:
+            update_item('users', {'email': target_email}, update_fields)
+
+        return jsonify({'success': True, 'message': 'Usuario actualizado'})
+
+    except Exception as e:
+        print("ERROR update_user:", str(e))
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 @app.route('/admin/users')
 @require_auth
 @require_admin
@@ -760,7 +1055,7 @@ def api_init():
     try:
         company_id = request.current_user['company_id']
         jobs = get_company_data(company_id, 'job_data_list')
-        candidates = get_company_data(company_id, 'candidates')
+        candidates = list(get_collection(company_id, 'candidates').find())  # ✅ lee desde Mongo
 
         for j in jobs:
             j.pop('_id', None)

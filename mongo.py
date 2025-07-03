@@ -33,7 +33,8 @@ def update_item(collection_name, query, update_fields):
     db[collection_name].update_one(query, {'$set': update_fields})
 
 def delete_item(collection_name, query):
-    db[collection_name].delete_one(query)
+    result = db[collection_name].delete_one(query)
+    return result.deleted_count > 0
 
 def get_all_items(collection_name, query=None, projection=None):
     return list(db[collection_name].find(query or {}, projection or {'_id': False}))
@@ -42,4 +43,3 @@ def replace_collection(collection_name, data_list):
     db[collection_name].delete_many({})
     if data_list:
         db[collection_name].insert_many(data_list)
-

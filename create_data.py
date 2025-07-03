@@ -31,8 +31,8 @@ else:
         "plan": "free",
         "settings": {
             "max_users": 5,
-            "max_jobs": 10,
-            "max_candidates": 100
+            "max_jobs": 5,
+            "max_candidates": 10
         }
     }
     db.companies.insert_one(company_data)
