@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Prueba de Aptitud</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Prueba de Aptitud</h1>
+    <form method="POST" action="/submit_test">
+      <input type="hidden" name="token" value="{{ token }}">
+      {% for pregunta in preguntas %}
+        <div class="pregunta">
+          <p><strong>{{ loop.index }}. {{ pregunta.texto }}</strong></p>
+          {% for opcion in pregunta.opciones %}
+            <label>
+              <input type="radio" name="{{ pregunta.id }}" value="{{ opcion }}" required>
+              {{ opcion }}
+            </label><br>
+          {% endfor %}
+        </div>
+      {% endfor %}
+      <button type="submit">Enviar respuestas</button>
+    </form>
+  </div>
+</body>
+</html>

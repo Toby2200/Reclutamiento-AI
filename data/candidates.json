@@ -1,0 +1,641 @@
+[
+  {
+    "id": "3c211e70-1fd2-4e39-b1eb-4cb4685ba557",
+    "nombre_archivo": "CV.pdf",
+    "candidate_analysis": {
+      "nombre": "Juan",
+      "email": "juan.perez@example.com",
+      "telefono": "+506\n \n8888-8888",
+      "años_experiencia": 0,
+      "nivel_educativo": "licenciatura",
+      "habilidades_tecnicas": [
+        "node.js",
+        "express",
+        "sql",
+        "postgresql",
+        "mongodb",
+        "docker",
+        "aws",
+        "git"
+      ],
+      "sectores_experiencia": [
+        "tecnología",
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nJuan\n \nPérez\n \n \nCorreo:\n \njuan.perez@example.com\n \n \nTeléfono:\n \n+506\n \n8888-8888\n \nPerfil\n \nprofesional:\n \n \nDesarrollador\n \nbackend\n \ncon\n \nmás\n \nde\n \n3\n \naños\n \nde\n \nexperiencia\n \ntrabajando\n \nen\n \naplicaciones\n \nweb\n \nescalables.\n \nApasionado\n \npor\n \nel\n \ndiseño\n \nde\n \narquitecturas\n \nlimpias\n \ny\n \neficientes.\n \nExperiencia\n \nlaboral:\n \n \nBackend\n \nDeveloper\n \n–\n \nTechCorp\n \n(2021\n \n-\n \nActualidad)\n \n●\n \nDesarrollo\n \nde\n \nAPIs\n \nREST\n \nusando\n \nNode.js\n \ny\n \nExpress.\n \n \n●\n \nIntegración\n \ncon\n \nbases\n \nde\n \ndatos\n \nMongoDB\n \ny\n \nPostgreSQL.\n \n \n●\n \nGestión\n \nde\n \ncontenedores\n \nDocker\n \ny\n \ndespliegue\n \nen\n \nAWS.\n \n \nFormación\n \nacadémica:\n \n \nLicenciatura\n \nen\n \nIngeniería\n \nen\n \nSistemas\n \n–\n \nUniversidad\n \nde\n \nCosta\n \nRica\n \nHabilidades:\n \n●\n \nNode.js,\n \nExpress\n \n \n●\n \nMongoDB,\n \nPostgreSQL\n \n \n●\n \nGit,\n \nDocker\n \n \n●\n \nAPI\n \nREST,\n \nJWT\n \n \n●\n \nTrabajo\n \nen\n \nequipo,\n \nresolución\n \nde\n \nproblemas\n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 75.6,
+        "match_result": {
+          "total_score": 75.6,
+          "details": {
+            "semantic": 49.07127496117727,
+            "skills": 77.77777777777779,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Buen candidato",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 56.81,
+        "match_result": {
+          "total_score": 56.81,
+          "details": {
+            "semantic": 37.24333549816966,
+            "skills": 25.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 50.87,
+        "match_result": {
+          "total_score": 50.87,
+          "details": {
+            "semantic": 43.46646569879549,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "93ccb535-d398-48c7-b7d8-be042b332eda",
+    "nombre_archivo": "CV1.pdf",
+    "candidate_analysis": {
+      "nombre": "Laura",
+      "email": "laura.mendez@devmail.com",
+      "telefono": "+506\n \n8000\n \n12",
+      "años_experiencia": 0,
+      "nivel_educativo": "licenciatura",
+      "habilidades_tecnicas": [
+        "python",
+        "react",
+        "node.js",
+        "express",
+        "sql",
+        "postgresql",
+        "mongodb",
+        "docker",
+        "git",
+        "flask",
+        "excel"
+      ],
+      "sectores_experiencia": [
+        "tecnología",
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nLaura\n \nMéndez\n \nRamírez\n  \n \nEmail:\n \nlaura.mendez@devmail.com\n  \n \nTeléfono:\n \n+506\n \n8000\n \n1234\n  \n \nLinkedIn:\n \nlinkedin.com/in/lauramendezdev\n  \n \n \nPerfil:\n \nDesarrolladora\n \nBackend\n \ncon\n \nmás\n \nde\n \n4\n \naños\n \nde\n \nexperiencia\n \nen\n \ndesarrollo\n \nde\n \nAPIs\n \nREST\n \nusando\n \nNode.js,\n \nExpress\n \ny\n \nPostgreSQL.\n \nGran\n \nenfoque\n \nen\n \nbuenas\n \nprácticas,\n \nmicroservicios\n \ny\n \ndespliegue\n \nen\n \ncontenedores\n \nDocker.\n \nTrabajo\n \nen\n \nequipo,\n \nproactiva\n \ny\n \ncon\n \nexcelente\n \ncomunicación.\n \n \nExperiencia\n \nProfesional:\n \n-\n \n**Backend\n \nDeveloper\n \n–\n \nGlobex\n \nTech**\n  \n \n  \n(Ago\n \n2021\n \n–\n \nPresente)\n  \n \n  \n-\n \nDesarrollo\n \nde\n \nmicroservicios\n \nescalables\n \nusando\n \nNode.js\n \ny\n \nExpress.\n  \n \n  \n-\n \nIntegración\n \nde\n \nservicios\n \nexternos\n \ncon\n \nAPIs\n \nREST\n \ny\n \nSOAP.\n  \n \n  \n-\n \nAutenticación\n \nOAuth2\n \ny\n \nJWT.\n  \n \n  \n-\n \nBases\n \nde\n \ndatos:\n \nPostgreSQL\n \ny\n \nMongoDB.\n  \n \n  \n-\n \nCI/CD\n \ncon\n \nGitHub\n \nActions\n \ny\n \ndespliegue\n \nen\n \nDocker.\n  \n \n  \n-\n \nPruebas\n \nunitarias\n \ncon\n \nJest\n \ny\n \ncobertura\n \n>90%.\n  \n \n \n-\n \n**Desarrolladora\n \nFullstack\n \n–\n \nFreelance**\n  \n \n  \n(2020\n \n–\n \n2021)\n  \n \n  \n-\n \nCreación\n \nde\n \nAPIs\n \ncon\n \nPython\n \n(Flask)\n \ny\n \nfrontend\n \nen\n \nReact.\n  \n \n  \n-\n \nIntegración\n \ncon\n \npasarelas\n \nde\n \npago\n \ny\n \nservicios\n \nexternos.\n \n \nEducación:\n \n-\n \nLicenciatura\n \nen\n \nIngeniería\n \nen\n \nSistemas\n \n–\n \nUniversidad\n \nde\n \nCosta\n \nRica\n \n(2019)\n \n \nHabilidades\n \ntécnicas:\n \n-\n \nNode.js,\n \nExpress,\n \nPostgreSQL,\n \nMongoDB,\n \nDocker,\n \nGit,\n \nPython\n  \n \n-\n \nTesting\n \ncon\n \nJest\n \ny\n \nMocha\n  \n \n-\n \nMicroservicios,\n \nREST,\n \nOAuth2,\n \nJSON\n \nWeb\n \nTokens\n \n \nHabilidades\n \nblandas:\n \n-\n \nLiderazgo\n \ntécnico,\n \ncomunicación\n \nefectiva,\n \nadaptabilidad,\n \ntrabajo\n \nremoto\n \n \nIdiomas:\n \n-\n \nEspañol\n \n(nativo),\n \nInglés\n \n(avanzado)\n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 77.86,
+        "match_result": {
+          "total_score": 77.86,
+          "details": {
+            "semantic": 44.78195910055736,
+            "skills": 88.88888888888889,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Buen candidato",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 75.11,
+        "match_result": {
+          "total_score": 75.11,
+          "details": {
+            "semantic": 20.44986819983105,
+            "skills": 100.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Buen candidato",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 67.2,
+        "match_result": {
+          "total_score": 67.2,
+          "details": {
+            "semantic": 18.79628623550737,
+            "skills": 75.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "8c7a9397-7783-4fe1-9d85-bdcb50f67d46",
+    "nombre_archivo": "CV2.pdf",
+    "candidate_analysis": {
+      "nombre": "Andrés",
+      "email": "andressb@gmail.com",
+      "telefono": "+506\n \n8888\n \n45",
+      "años_experiencia": 0,
+      "nivel_educativo": "licenciatura",
+      "habilidades_tecnicas": [
+        "python",
+        "node.js",
+        "express",
+        "sql",
+        "postgresql",
+        "mongodb",
+        "docker",
+        "git",
+        "flask"
+      ],
+      "sectores_experiencia": [
+        "tecnología",
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nAndrés\n \nSolano\n \nBrenes\n  \n \nEmail:\n \nandressb@gmail.com\n  \n \nTeléfono:\n \n+506\n \n8888\n \n4567\n  \n \n \nPerfil:\n \nDesarrollador\n \nbackend\n \ncon\n \nsólida\n \nexperiencia\n \nen\n \nNode.js\n \ny\n \nbases\n \nde\n \ndatos\n \nrelacionales\n \ny\n \nno\n \nrelacionales.\n \nApasionado\n \npor\n \nla\n \nautomatización,\n \ndocumentación\n \ny\n \ntrabajo\n \nen\n \nequipo.\n \n \nExperiencia:\n \n-\n \n**Backend\n \nDeveloper\n \n–\n \nNovus\n \nData**\n  \n \n  \n(Ene\n \n2022\n \n–\n \nPresente)\n  \n \n  \n-\n \nDiseño\n \nde\n \nAPIs\n \nRESTful\n \nusando\n \nExpress.js\n  \n \n  \n-\n \nPostgreSQL\n \ny\n \nMongoDB\n \ncomo\n \nmotores\n \nprincipales\n  \n \n  \n-\n \nImplementación\n \nde\n \nautenticación\n \ncon\n \nJWT\n  \n \n  \n-\n \nDocker\n \npara\n \nentornos\n \nde\n \ndesarrollo\n \ny\n \nproducción\n  \n \n \n-\n \n**Intern\n \n–\n \nRealtime\n \nCloud**\n  \n \n  \n(Jun\n \n2021\n \n–\n \nDic\n \n2021)\n  \n \n  \n-\n \nDesarrollo\n \nde\n \nservicios\n \nen\n \nPython\n \ny\n \nFlask\n  \n \n  \n-\n \nControl\n \nde\n \nversiones\n \ncon\n \nGit\n \ny\n \nGitHub\n \n \nEducación:\n \n-\n \nBachillerato\n \nen\n \nIngeniería\n \nInformática\n \n–\n \nTEC\n \nCosta\n \nRica\n \n(2021)\n \n \nSkills:\n \n-\n \nNode.js,\n \nPostgreSQL,\n \nMongoDB,\n \nGit,\n \nDocker\n  \n \n-\n \nGitHub\n \nActions,\n \nSwagger,\n \nJest\n  \n \n-\n \nMetodologías\n \nágiles\n \n(Scrum)\n \n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 78.59,
+        "match_result": {
+          "total_score": 78.59,
+          "details": {
+            "semantic": 47.70479389536961,
+            "skills": 88.88888888888889,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Buen candidato",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 63.71,
+        "match_result": {
+          "total_score": 63.71,
+          "details": {
+            "semantic": 34.83122072327185,
+            "skills": 50.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 47.14,
+        "match_result": {
+          "total_score": 47.14,
+          "details": {
+            "semantic": 28.57978219206498,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "7298d165-a232-4a70-bc09-c9b55da9aedd",
+    "nombre_archivo": "CV3.pdf",
+    "candidate_analysis": {
+      "nombre": "Carlos",
+      "email": "carlosgv.dev@mail.com",
+      "telefono": "+506\n \n6001\n \n99",
+      "años_experiencia": 0,
+      "nivel_educativo": "licenciatura",
+      "habilidades_tecnicas": [
+        "node.js",
+        "express",
+        "sql",
+        "postgresql",
+        "mongodb",
+        "docker",
+        "git"
+      ],
+      "sectores_experiencia": [
+        "tecnología",
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nCarlos\n \nGómez\n \nVega\n  \n \nEmail:\n \ncarlosgv.dev@mail.com\n  \n \nTeléfono:\n \n+506\n \n6001\n \n9901\n  \n \n \nResumen:\n \nIngeniero\n \nen\n \nSistemas\n \ncon\n \n3\n \naños\n \nde\n \nexperiencia\n \nen\n \nel\n \ndesarrollo\n \nde\n \nbackend\n \ncon\n \nNode.js.\n \nFamiliarizado\n \ncon\n \nservicios\n \nREST,\n \nautenticación\n \ny\n \nbases\n \nde\n \ndatos\n \nrelacionales.\n \n \nExperiencia:\n \n-\n \n**Backend\n \nDeveloper\n \n–\n \nSmartTech\n \nSolutions**\n  \n \n  \n(2021\n \n–\n \nActualidad)\n  \n \n  \n-\n \nDesarrollo\n \nde\n \nendpoints\n \nREST\n \ncon\n \nExpress\n  \n \n  \n-\n \nConexión\n \ncon\n \nbases\n \nde\n \ndatos\n \nPostgreSQL\n  \n \n  \n-\n \nControl\n \nde\n \nversiones\n \ncon\n \nGit\n  \n \n  \n-\n \nParticipación\n \nen\n \npruebas\n \nunitarias\n \ny\n \nrevisiones\n \nde\n \ncódigo\n \n \nEducación:\n \n-\n \nBachillerato\n \nen\n \nIngeniería\n \nen\n \nComputación\n \n–\n \nUniversidad\n \nFidélitas\n \n(2019)\n \n \nTecnologías:\n \n-\n \nNode.js,\n \nExpress,\n \nPostgreSQL,\n \nGit\n  \n \n-\n \nConocimientos\n \nbásicos\n \nen\n \nDocker\n  \n \n-\n \nMongoDB\n \n(a\n \nnivel\n \nintermedio)\n \n \nHabilidades:\n \n-\n \nTrabajo\n \nen\n \nequipo\n  \n \n-\n \nBuena\n \ncomunicación\n  \n \n-\n \nGanas\n \nde\n \nseguir\n \naprendiendo\n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 76.5,
+        "match_result": {
+          "total_score": 76.5,
+          "details": {
+            "semantic": 52.67716139489218,
+            "skills": 77.77777777777779,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Buen candidato",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 55.65,
+        "match_result": {
+          "total_score": 55.65,
+          "details": {
+            "semantic": 32.59665947602752,
+            "skills": 25.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 47.02,
+        "match_result": {
+          "total_score": 47.02,
+          "details": {
+            "semantic": 28.09692296148055,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "072b9bc4-a840-4cf8-b713-2dd050f1ad14",
+    "nombre_archivo": "CV4.pdf",
+    "candidate_analysis": {
+      "nombre": "Diana",
+      "email": "dianadev@correo.com",
+      "telefono": "+506\n \n7222\n \n33",
+      "años_experiencia": 0,
+      "nivel_educativo": "licenciatura",
+      "habilidades_tecnicas": [
+        "java",
+        "javascript",
+        "node.js",
+        "html",
+        "css",
+        "mongodb"
+      ],
+      "sectores_experiencia": [
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nDiana\n \nVargas\n  \n \nEmail:\n \ndianadev@correo.com\n  \n \nTel:\n \n+506\n \n7222\n \n3344\n  \n \n \nPerfil:\n \nDesarrolladora\n \ncon\n \nexperiencia\n \ngeneralista,\n \nrecientemente\n \ninteresada\n \nen\n \nbackend.\n  \n \n \nExperiencia:\n \n-\n \n**Desarrolladora\n \nWeb\n \n–\n \nFreelance**\n  \n \n  \n(2020\n \n–\n \npresente)\n  \n \n  \n-\n \nPáginas\n \ncon\n \nHTML,\n \nCSS,\n \ny\n \nalgo\n \nde\n \nJavaScript\n  \n \n  \n-\n \nUso\n \nbásico\n \nde\n \nNode.js\n \npara\n \nmanejar\n \nformularios\n  \n \n  \n-\n \nProyectos\n \nen\n \nWordPress\n \ny\n \nWix\n  \n \n \nEducación:\n \n-\n \nBachillerato\n \nen\n \nIngeniería\n \nInformática\n \n(en\n \ncurso)\n \n \nConocimientos:\n \n-\n \nNode.js\n \n(básico)\n  \n \n-\n \nMongoDB\n \n(básico)\n  \n \n-\n \nSin\n \nexperiencia\n \nreal\n \nen\n \nautenticación,\n \nmicroservicios\n \nni\n \ntesting\n \n \nFortalezas:\n \n-\n \nProactiva\n  \n \n-\n \nDispuesta\n \na\n \naprender\n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 51.88,
+        "match_result": {
+          "total_score": 51.88,
+          "details": {
+            "semantic": 40.842861697281975,
+            "skills": 22.22222222222222,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 50
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 48.28,
+        "match_result": {
+          "total_score": 48.28,
+          "details": {
+            "semantic": 33.109516754778205,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 47.81,
+        "match_result": {
+          "total_score": 47.81,
+          "details": {
+            "semantic": 31.24459646623156,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "f0cbfaab-2769-496e-8dbf-987ed16e8b25",
+    "nombre_archivo": "CV5.pdf",
+    "candidate_analysis": {
+      "nombre": "Juan",
+      "email": "juand.p@gmail.com",
+      "telefono": "+506\n \n7000\n \n99",
+      "años_experiencia": 0,
+      "nivel_educativo": "técnico",
+      "habilidades_tecnicas": [
+        "docker",
+        "git"
+      ],
+      "sectores_experiencia": [
+        "tecnología",
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nJuan\n \nDiego\n \nPorras\n  \n \nEmail:\n \njuand.p@gmail.com\n  \n \nTel:\n \n+506\n \n7000\n \n9988\n  \n \n \nExperiencia:\n \n-\n \nTécnico\n \nde\n \nsoporte\n \nen\n \nsistemas\n \n–\n \n3\n \naños\n  \n \n-\n \nAyudante\n \nen\n \nconfiguración\n \nde\n \nredes\n \ny\n \ncableado\n \n \nEducación:\n \n-\n \nTécnico\n \nen\n \nredes\n \n–\n \nInstituto\n \nXYZ\n \n \nTecnologías:\n \n-\n \nUso\n \nbásico\n \nde\n \ncomputadoras\n  \n \n-\n \nFamiliaridad\n \ncon\n \ninstalación\n \nde\n \nsoftware\n  \n \n-\n \nHa\n \nescuchado\n \nde\n \nGit\n \ny\n \nDocker\n \n \nIntereses:\n \n-\n \nQuiere\n \naprender\n \nprogramación\n  \n \n-\n \nEstá\n \ntomando\n \ncursos\n \nonline\n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 51.45,
+        "match_result": {
+          "total_score": 51.45,
+          "details": {
+            "semantic": 45.792420641023995,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "Puede considerarse",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 49.69,
+        "match_result": {
+          "total_score": 49.69,
+          "details": {
+            "semantic": 25.424178987823698,
+            "skills": 22.22222222222222,
+            "experience": 80,
+            "education": 66.66666666666666,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 49.65,
+        "match_result": {
+          "total_score": 49.65,
+          "details": {
+            "semantic": 38.615537459782566,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "f2dcc5bf-b8a9-4c58-a96f-5e96359068a2",
+    "nombre_archivo": "CV6.pdf",
+    "candidate_analysis": {
+      "nombre": "Rebeca",
+      "email": "rebecita123@hotmail.com",
+      "telefono": "\n  \n \n \n",
+      "años_experiencia": 0,
+      "nivel_educativo": "bachillerato",
+      "habilidades_tecnicas": [],
+      "sectores_experiencia": [
+        "tecnología",
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nRebeca\n \nNúñez\n  \n \nEmail:\n \nrebecita123@hotmail.com\n  \n \n \nResumen:\n \nNo\n \ntengo\n \nexperiencia\n \nen\n \nprogramación\n \npero\n \nme\n \ngusta\n \nla\n \ntecnología.\n \n \nExperiencia:\n \n-\n \nCajera\n \nen\n \nsupermercado\n  \n \n-\n \nVendedora\n \nde\n \nzapatos\n \n \nEducación:\n \n-\n \nSecundaria\n \ncompleta\n \n \nOtros:\n \n-\n \nMe\n \ngustaría\n \naprender\n \nsobre\n \npáginas\n \nweb\n  \n \n-\n \nBuena\n \ncon\n \nlas\n \npersonas\n \n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 49.48,
+        "match_result": {
+          "total_score": 49.48,
+          "details": {
+            "semantic": 37.92566514380345,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 44.98,
+        "match_result": {
+          "total_score": 44.98,
+          "details": {
+            "semantic": 39.93334627706729,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 50.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 40.57,
+        "match_result": {
+          "total_score": 40.57,
+          "details": {
+            "semantic": 28.961794013527143,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 33.33333333333333,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  },
+  {
+    "id": "8339f6a9-f1d1-46e5-bf39-98a3ca06feb6",
+    "nombre_archivo": "CV7.pdf",
+    "candidate_analysis": {
+      "nombre": "Bryan",
+      "email": "bryan_rockstar@hotmail.com",
+      "telefono": "\n  \n \n \n",
+      "años_experiencia": 0,
+      "nivel_educativo": "bachillerato",
+      "habilidades_tecnicas": [],
+      "sectores_experiencia": [
+        "educación"
+      ],
+      "keywords": [],
+      "texto_completo": "Nombre:\n \nBryan\n \nRodríguez\n  \n \nEmail:\n \nbryan_rockstar@hotmail.com\n  \n \n \nNo\n \ntengo\n \nexperiencia\n \npero\n \nquiero\n \ntrabajo.\n \nNo\n \nsé\n \nde\n \ncomputadoras\n \npero\n \nsoy\n \nrápido.\n \n \nTrabajos\n \nanteriores:\n \n-\n \nDelivery\n \nde\n \nmoto\n  \n \n-\n \nLimpieza\n \n \nEducación:\n \n-\n \nNo\n \nterminado\n \nel\n \ncolegio\n \n \nOtros:\n \n-\n \nBuenas\n \nvibras\n  \n \n-\n \nNo\n \ntengo\n \nCV\n \nactualizado\n \n \n \n "
+    },
+    "mejores_puestos": [
+      {
+        "puesto_id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+        "puesto_nombre": "Analista",
+        "score": 49.21,
+        "match_result": {
+          "total_score": 49.21,
+          "details": {
+            "semantic": 36.82366369492413,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 100.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+        "puesto_nombre": "Asistente",
+        "score": 43.9,
+        "match_result": {
+          "total_score": 43.9,
+          "details": {
+            "semantic": 35.61766007157169,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 50.0,
+            "sector": 100
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      },
+      {
+        "puesto_id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+        "puesto_nombre": "Desarrollador",
+        "score": 31.83,
+        "match_result": {
+          "total_score": 31.83,
+          "details": {
+            "semantic": 14.002294470705639,
+            "skills": 0.0,
+            "experience": 80,
+            "education": 33.33333333333333,
+            "sector": 50
+          },
+          "recommendation": "No recomendado",
+          "strengths": [],
+          "weaknesses": []
+        }
+      }
+    ]
+  }
+]

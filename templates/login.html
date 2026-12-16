@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar Sesión - Reclutador IA</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div style="max-width: 400px; margin: 100px auto; padding: 20px; border: 1px solid #ccc; border-radius: 10px;">
+    <h2 style="text-align: center;">🔐 Iniciar Sesión</h2>
+    <form id="login-form">
+      <label>Email:</label><br>
+      <input type="email" name="email" required style="width:100%; margin-bottom:10px;"><br>
+      <label>Contraseña:</label><br>
+      <input type="password" name="password" required style="width:100%; margin-bottom:15px;"><br>
+      <button type="submit" style="width: 100%;">➡️ Ingresar</button>
+    </form>
+    <div id="login-error" style="color: red; margin-top: 10px;"></div>
+  </div>
+
+  <script>
+  function fetchWithAuth(url, options = {}) {
+    const token = localStorage.setItem("authToken", data.token);
+    options.headers = Object.assign({}, options.headers || {}, {
+      Authorization: "Bearer " + token
+    });
+    return fetch(url, options);
+  }
+</script>
+
+  <script>
+    document.getElementById("login-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const form = e.target;
+      const payload = {
+        email: form.email.value,
+        password: form.password.value
+      };
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem("authToken", data.data.token);
+        window.location.href = "/";
+      } else {
+        document.getElementById("login-error").innerText = data.error || "Error de inicio de sesión";
+      }
+    });
+  </script>
+</body>
+</html>

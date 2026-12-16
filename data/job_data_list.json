@@ -1,0 +1,85 @@
+[
+  {
+    "id": "1bfd2ce5-0ab5-45b7-a2b1-233dfb4c84ee",
+    "nombre_archivo": "requisitos.pdf",
+    "analisis": {
+      "puesto": "Desarrollador",
+      "resumen": "Desarrollador Backend Resumen",
+      "años_experiencia": 0,
+      "nivel_puesto": "mid",
+      "sector": "tecnología",
+      "keywords": [],
+      "habilidades": [
+        "python",
+        "node.js",
+        "express",
+        "sql",
+        "mysql",
+        "postgresql",
+        "mongodb",
+        "docker",
+        "git"
+      ],
+      "educacion_requerida": "licenciatura",
+      "texto_completo": "Desarrollador\n \nBackend\n \nResumen\n \ndel\n \npuesto:\n \nResponsable\n \ndel\n \ndesarrollo,\n \nimplementación\n \ny\n \nmantenimiento\n \nde\n \nAPIs\n \ny\n \nservicios\n \nde\n \nbackend\n \npara\n \naplicaciones\n \nweb\n \ny\n \nmóviles.\n \nResponsabilidades:\n \n●\n \nDiseñar\n \ny\n \ndesarrollar\n \nservicios\n \nbackend\n \nescalables\n \nusando\n \nNode.js\n \no\n \nPython.\n \n●\n \nGestionar\n \nbases\n \nde\n \ndatos\n \nrelacionales\n \ny\n \nNoSQL\n \n(MySQL,\n \nPostgreSQL,\n \nMongoDB).\n \n●\n \nImplementar\n \nautenticación\n \ny\n \nautorización.\n \n●\n \nIntegrar\n \nservicios\n \nexternos\n \nvía\n \nAPIs\n \nREST\n \no\n \nSOAP.\n \n●\n \nColaborar\n \ncon\n \nel\n \nequipo\n \nde\n \nfrontend\n \npara\n \nintegrar\n \ncomponentes.\n \n●\n \nEscribir\n \npruebas\n \nunitarias\n \ny\n \nde\n \nintegración.\n \nRequisitos\n \ntécnicos:\n \n●\n \nExperiencia\n \ncon\n \nNode.js,\n \nExpress\n \no\n \nframeworks\n \nsimilares.\n \n●\n \nConocimiento\n \nde\n \nbases\n \nde\n \ndatos\n \nMongoDB\n \ny\n \nPostgreSQL.\n \n●\n \nExperiencia\n \ncon\n \ncontrol\n \nde\n \nversiones\n \nGit.\n \n●\n \nConocimiento\n \nde\n \nDocker\n \ny\n \ndespliegue\n \nen\n \nservidores.\n \n●\n \nComprensión\n \nde\n \narquitectura\n \nde\n \nmicroservicios.\n \nHabilidades\n \nblandas:\n \n●\n \nCapacidad\n \nde\n \ntrabajo\n \nen\n \nequipo.\n \n●\n \nBuena\n \ncomunicación\n \nescrita\n \ny\n \nverbal.\n \n●\n \nProactividad\n \npara\n \nresolver\n \nproblemas.\n \nEducación:\n \n●\n \nBachillerato\n \no\n \nLicenciatura\n \nen\n \nIngeniería\n \nen\n \nSistemas,\n \nInformática\n \no\n \nafín.\n \nExperiencia:\n \n●\n \n2+\n \naños\n \nde\n \nexperiencia\n \ncomprobada\n \ncomo\n \nBackend\n \nDeveloper.\n \n \n "
+    },
+    "weights": {
+      "semantic": 0.25,
+      "skills": 0.3,
+      "experience": 0.25,
+      "education": 0.1,
+      "sector": 0.1
+    }
+  },
+  {
+    "id": "fdc17bb5-ca39-4d34-8d84-6a541a111f0f",
+    "nombre_archivo": "requistos2.pdf",
+    "analisis": {
+      "puesto": "Asistente",
+      "resumen": "Asistente Administrativo Bilingüe",
+      "años_experiencia": 0,
+      "nivel_puesto": "senior",
+      "sector": "general",
+      "keywords": [],
+      "habilidades": [
+        "excel"
+      ],
+      "educacion_requerida": "técnico",
+      "texto_completo": "Asistente\n \nAdministrativo\n \nBilingüe\n \nDepartamento:\n \nAdministración\n \nUbicación:\n \nSan\n \nJosé,\n \nCosta\n \nRica\n \nRequisitos\n \nobligatorios:\n \n●\n \nDominio\n \ndel\n \ninglés\n \ny\n \nespañol\n \n(mínimo\n \nB2\n \nen\n \ninglés).\n \n●\n \nConocimiento\n \nintermedio\n \no\n \navanzado\n \nde\n \nExcel.\n \n●\n \nExperiencia\n \nprevia\n \nen\n \natención\n \na\n \nclientes\n \no\n \ntareas\n \nadministrativas.\n \n●\n \nExcelente\n \nortografía\n \ny\n \nredacción.\n \n●\n \nHabilidades\n \norganizativas\n \ny\n \nmanejo\n \ndel\n \ntiempo.\n \nDeseable:\n \n●\n \nExperiencia\n \ncon\n \nherramientas\n \ncomo\n \nTrello,\n \nSlack\n \no\n \nNotion.\n \n●\n \nEstudios\n \ntécnicos\n \nen\n \nadministración\n \no\n \ncarrera\n \nafín.\n \nFunciones\n \nprincipales:\n \n●\n \nCoordinar\n \nagendas\n \ny\n \nreuniones.\n \n●\n \nSoporte\n \nadministrativo\n \ngeneral\n \nal\n \nequipo.\n \n●\n \nRedacción\n \nde\n \ncorreos\n \ny\n \ndocumentación.\n \n●\n \nComunicación\n \ncon\n \nclientes\n \ny\n \nproveedores.\n \n \n \n "
+    },
+    "weights": {
+      "semantic": 0.25,
+      "skills": 0.3,
+      "experience": 0.25,
+      "education": 0.1,
+      "sector": 0.1
+    }
+  },
+  {
+    "id": "2321acbd-11af-45ed-87de-58de254b9cbb",
+    "nombre_archivo": "requistos3.pdf",
+    "analisis": {
+      "puesto": "Analista",
+      "resumen": "Analista de Datos",
+      "años_experiencia": 0,
+      "nivel_puesto": "senior",
+      "sector": "general",
+      "keywords": [],
+      "habilidades": [
+        "python",
+        "sql",
+        "tableau",
+        "excel"
+      ],
+      "educacion_requerida": "bachillerato",
+      "texto_completo": "Analista\n \nde\n \nDatos\n \nJunior\n \nDepartamento:\n \nInteligencia\n \nde\n \nNegocios\n \nUbicación:\n \nHíbrido\n \n(2\n \ndías\n \nremoto)\n \nRequisitos\n \nobligatorios:\n \n●\n \nConocimientos\n \nde\n \nSQL\n \n(consultas,\n \njoins,\n \nagregaciones).\n \n●\n \nManejo\n \nbásico\n \nde\n \nPython\n \no\n \nR\n \npara\n \nanálisis\n \nde\n \ndatos.\n \n●\n \nNivel\n \nintermedio\n \nen\n \nExcel\n \n(tablas\n \ndinámicas,\n \nfunciones).\n \n●\n \nCapacidad\n \nanalítica\n \ny\n \npensamiento\n \ncrítico.\n \nDeseable:\n \n●\n \nExperiencia\n \ncon\n \nherramientas\n \nBI\n \n(Power\n \nBI,\n \nTableau).\n \n●\n \nConocimientos\n \nbásicos\n \nde\n \nestadística.\n \n●\n \nParticipación\n \nprevia\n \nen\n \nproyectos\n \ncon\n \ndatos\n \nreales.\n \nFunciones\n \nprincipales:\n \n●\n \nRecolectar\n \ny\n \nanalizar\n \ndatos\n \nde\n \ndistintas\n \nfuentes.\n \n●\n \nGenerar\n \nreportes\n \ny\n \nvisualizaciones.\n \n●\n \nApoyar\n \nen\n \nel\n \nmonitoreo\n \nde\n \nKPIs.\n \n●\n \nDetectar\n \npatrones\n \ny\n \nanomalías\n \nen\n \nlos\n \ndatos.\n \n \n "
+    },
+    "weights": {
+      "semantic": 0.25,
+      "skills": 0.3,
+      "experience": 0.25,
+      "education": 0.1,
+      "sector": 0.1
+    }
+  }
+]

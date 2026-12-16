@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrar Usuarios</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<script>
+  const token = localStorage.getItem("authToken");
+  if (!token) {
+    window.location.href = "/login";
+  }
+</script>
+
+<div style="max-width: 800px; margin: 40px auto; padding: 20px; border: 1px solid #ccc; border-radius: 10px;">
+  <h2 style="text-align: center;">👥 Administración de Usuarios</h2>
+  <button onclick="goBackToIndex()">⬅ Volver al Panel Principal</button>
+
+  <form id="add-user-form" style="margin-bottom: 30px;">
+    <h3>➕ Crear Nuevo Usuario</h3>
+    <label>Nombre:<br><input type="text" name="name" required style="width:100%"></label><br><br>
+    <label>Email:<br><input type="email" name="email" required style="width:100%"></label><br><br>
+    <label>Contraseña:<br><input type="password" name="password" required style="width:100%"></label><br><br>
+    <label>Rol:<br>
+      <select name="role" required style="width:100%">
+        <option value="user">Usuario</option>
+        <option value="admin">Administrador</option>
+      </select>
+    </label><br><br>
+    <button type="submit" style="width: 100%;">✅ Crear Usuario</button>
+  </form>
+
+  <div id="status"></div>
+  <div id="edit-user-form" style="display:none; margin-top: 30px; padding: 10px; border: 1px solid #ccc;">
+    <h3>✏ Editar Usuario</h3>
+    <input type="hidden" id="edit-email">
+    <label>Nombre:<br><input type="text" id="edit-name" style="width:100%"></label><br><br>
+    <label>Nueva contraseña:<br><input type="password" id="edit-password" style="width:100%"></label><br><br>
+    <label>Rol:<br>
+      <select id="edit-role" style="width:100%">
+        <option value="user">Usuario</option>
+        <option value="admin">Administrador</option>
+      </select>
+    </label><br><br>
+    <button onclick="submitUserEdit()" style="width:100%;">💾 Guardar Cambios</button>
+    <button onclick="cancelEdit()" style="width:100%; margin-top: 5px;">❌ Cancelar</button>
+  </div>
+
+  <h3>📋 Lista de Usuarios Existentes</h3>
+  <div id="users-list"></div>
+</div>
+
+<script>
+  function getAuthHeaders() {
+    const token = localStorage.getItem("authToken");
+    return token ? { 'Authorization': 'Bearer ' + token } : {};
+  }
+
+  async function fetchWithAuth(url, options = {}) {
+    options.headers = Object.assign({}, getAuthHeaders(), options.headers || {});
+    return fetch(url, options);
+  }
+
+  async function loadUsers() {
+  const res = await fetchWithAuth("/api/company_users");
+  const data = await res.json();
+  const list = document.getElementById("users-list");
+  const status = document.getElementById("status");
+
+  list.innerHTML = '';  // 🔁 Limpia para evitar duplicados
+
+  if (data.success) {
+    list.innerHTML = data.users.map(u => `
+      <div style="margin-bottom: 10px;">
+        👤 <strong>${u.name}</strong> – ${u.email} – <em>${u.role}</em>
+        ${u.email !== localStorage.getItem("userEmail") ?
+          `
+            <button onclick="editUser('${u.email}', '${u.name}', '${u.role}')" style="margin-left: 10px;">✏ Editar</button>
+            <button onclick="deleteUser('${u.email}')" style="margin-left: 10px; color: red;">🗑 Eliminar</button>
+          ` :
+          '<span style="color: gray;">(tú)</span>'}
+      </div>
+    `).join("");
+  } else {
+    list.innerHTML = `<p style='color:red;'>Error cargando usuarios: ${data.error}</p>`;
+  }
+}
+
+  async function deleteUser(email) {
+  if (!confirm(`¿Estás seguro de eliminar al usuario ${email}?`)) return;
+
+  const res = await fetchWithAuth("/api/delete_user", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email })
+  });
+
+  const result = await res.json();
+  const status = document.getElementById("status");
+
+  if (result.success) {
+    status.innerHTML = `<p style='color:green;'>🗑 Usuario eliminado correctamente</p>`;
+    setTimeout(() => loadUsers(), 500);  // ⏳ espera medio segundo para que Mongo termine
+  } else {
+    status.innerHTML = `<p style='color:red;'>❌ ${result.error}</p>`;
+  }
+}
+  document.getElementById("add-user-form").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    const form = e.target;
+    const data = {
+      name: form.name.value,
+      email: form.email.value,
+      password: form.password.value,
+      role: form.role.value
+    };
+    const res = await fetchWithAuth("/api/add_user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+      body: JSON.stringify(data)
+    });
+    const result = await res.json();
+    const status = document.getElementById("status");
+    if (result.success) {
+      status.innerHTML = `<p style='color:green;'>✅ Usuario creado correctamente</p>`;
+      form.reset();
+      loadUsers();
+    } else {
+      status.innerHTML = `<p style='color:red;'>❌ ${result.error}</p>`;
+    }
+  });
+
+  function goBackToIndex() {
+    window.location.href = "/";
+  }
+
+document.addEventListener("DOMContentLoaded", async () => {
+  try {
+    const res = await fetchWithAuth("/api/init");
+    const data = await res.json();
+    if (data.email) {
+      localStorage.setItem("userEmail", data.email);
+    } else {
+      // fallback si el backend no lo envía
+      const token = localStorage.getItem("authToken");
+      const payload = JSON.parse(atob(token.split(".")[1]));
+      localStorage.setItem("userEmail", payload.email || "");
+    }
+  } catch (e) {
+    console.error("⚠️ Error cargando información del usuario", e);
+  }
+
+  await loadUsers();
+});
+
+function editUser(email, name, role) {
+  document.getElementById("edit-user-form").style.display = "block";
+  document.getElementById("edit-email").value = email;
+  document.getElementById("edit-name").value = name;
+  document.getElementById("edit-role").value = role;
+  document.getElementById("edit-password").value = "";
+}
+
+function cancelEdit() {
+  document.getElementById("edit-user-form").style.display = "none";
+}
+
+async function submitUserEdit() {
+  const email = document.getElementById("edit-email").value;
+  const name = document.getElementById("edit-name").value;
+  const password = document.getElementById("edit-password").value;
+  const role = document.getElementById("edit-role").value;
+
+  const res = await fetchWithAuth("/api/update_user", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, name, password, role })
+  });
+
+  const result = await res.json();
+  const status = document.getElementById("status");
+
+  if (result.success) {
+    status.innerHTML = `<p style='color:green;'>✅ Usuario actualizado correctamente</p>`;
+    cancelEdit();
+    loadUsers();
+  } else {
+    status.innerHTML = `<p style='color:red;'>❌ ${result.error}</p>`;
+  }
+}
+
+</script>
+</body>
+</html>

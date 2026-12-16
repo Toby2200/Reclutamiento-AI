@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Local models (downloaded with download_models.py, too large for Git)
+models/
+
+# Uploaded files at runtime
+uploads/
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
